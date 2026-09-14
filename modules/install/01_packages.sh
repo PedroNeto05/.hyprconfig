@@ -2,7 +2,7 @@
 
 PKG_CORE_WAYLAND=(
   hyprland wayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-  xdg-desktop-portal xdg-desktop-portal-kde polkit polkit-gnome sddm
+  xdg-desktop-portal xdg-desktop-portal-kde polkit sddm
 )
 
 # Os drivers de video e o microcode da CPU sao definidos dinamicamente por
@@ -19,9 +19,21 @@ PKG_NETWORK_BLUETOOTH=(
   bluez bluez-utils blueman nm-connection-editor
 )
 
+# Ferramentas que o DMS nao cobre no Hyprland. rofi + grim + slurp + swappy +
+# hyprpicker sao o screenshot (o hyprpicker congela a tela durante a selecao);
+# brightnessctl fica para a luz do teclado; hyprsunset tem 3 degraus por horario.
 PKG_HYPRLAND_TOOLS=(
-  hyprpicker waybar hyprpaper hyprlock hypridle rofi wl-clipboard
-  cliphist grim slurp dunst hyprsunset swappy wf-recorder brightnessctl
+  hyprpicker rofi wl-clipboard grim slurp hyprsunset swappy wf-recorder
+  brightnessctl
+)
+
+# DankMaterialShell: barra, notificacoes, lock/idle, launcher, clipboard, agente
+# de polkit e wallpaper num processo so (substitui waybar, dunst, hypridle,
+# hyprlock, hyprpaper, cliphist e polkit-gnome). quickshell e o framework (a
+# 1.5 exige >= 0.3.0) e dgop alimenta os widgets de CPU/GPU. matugen fica de
+# fora de proposito: as cores dinamicas estao desligadas em environment.lua.
+PKG_DMS=(
+  dms-shell quickshell dgop
 )
 
 PKG_TERMINAL_DEV=(
@@ -111,6 +123,7 @@ install_main_packages() {
     "${PKG_AUDIO_MEDIA[@]}"
     "${PKG_NETWORK_BLUETOOTH[@]}"
     "${PKG_HYPRLAND_TOOLS[@]}"
+    "${PKG_DMS[@]}"
     "${PKG_TERMINAL_DEV[@]}"
     "${PKG_SYSTEM_TOOLS[@]}"
     "${PKG_APPS[@]}"

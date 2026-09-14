@@ -53,8 +53,8 @@ há flag para isso — o mesmo repositório serve desktop e notebook.
 
 | Pacote | Para quê |
 | --- | --- |
-| `power-profiles-daemon` | perfis Economia / Equilibrado / Desempenho (widget na waybar, `SUPER+SHIFT+P`) |
-| `brightnessctl` | brilho da tela e do teclado (também instalado em desktop, pois o keybind existe sempre) |
+| `power-profiles-daemon` | perfis Economia / Equilibrado / Desempenho (widget do DMS, `SUPER+SHIFT+P`) |
+| `brightnessctl` | luz do teclado (o brilho da tela passa pelo DMS); também instalado em desktop |
 | `upower` | leitura de bateria e desligamento automático em carga crítica |
 | `powertop`, `acpi` | diagnóstico de consumo |
 | `iio-sensor-proxy` | acelerômetro / sensor de luz (2-em-1 e conversíveis) |
@@ -89,11 +89,18 @@ há flag para isso — o mesmo repositório serve desktop e notebook.
   da mochila. O `monitor-guard.sh` (iniciado no evento `hyprland.start` do Hyprland) escuta o
   socket de eventos e suspende quando não sobra saída de vídeo **e** a tampa está
   fechada. Precisa do `socat`.
-- **Bateria crítica:** o UPower avisa em 20% / 8% e desliga a máquina em 3%. Um daemon
-  (`battery-notify.service`) envia as notificações, e o widget da waybar pisca abaixo
-  de 15%.
-- **Ociosidade** (`hypridle.conf`, vale para os dois chassis): escurece em 2,5 min,
-  bloqueia em 5 min, desliga a tela em 5,5 min e suspende em 30 min.
+- **Bateria:** o DMS avisa em 20% (fraca) e 10% (crítica), e o UPower desliga a máquina
+  em 3% para não perder dados.
+- **Ociosidade** (DMS, vale para os dois chassis, com tempos separados por fonte de
+  energia). A tela escurece 5 s antes de cada etapa:
+
+  | Fonte | Bloqueia | Desliga a tela | Suspende |
+  | --- | --- | --- | --- |
+  | Tomada | 5 min | 5,5 min | 30 min |
+  | Bateria | 3 min | 3,5 min | 15 min |
+
+  São os valores iniciais de `modules/post/assets/dms-settings.json`, copiados só na
+  primeira instalação. Depois disso, ajuste em **Configurações do DMS** (`SUPER+,`).
 - **Touchpad:** `disable_while_typing`, `clickfinger_behavior` (1/2/3 dedos = botão
   esquerdo/direito/meio), tap-to-click e drag lock.
 - **Teclas de hardware:** brilho do teclado (`XF86KbdBrightness*`), modo avião
@@ -135,6 +142,81 @@ O que muda no modo gaming:
 > O restante do ambiente (Hyprland, terminal, dev tools, navegador, Discord, áudio,
 > etc.) é o mesmo nos dois modos. A flag pode ser combinada com `--gpu`, por exemplo:
 > `./install.sh --gaming --gpu nvidia`.
+
+---
+
+## Interface (DankMaterialShell)
+
+A interface é o **[DankMaterialShell](https://danklinux.com/)** (DMS) 1.5, instalado pelos
+pacotes `dms-shell` e `quickshell` do repositório oficial `extra`. Um único processo
+(`dms run`, iniciado pelo Hyprland) cuida de barra, notificações, bloqueio de tela,
+ociosidade, launcher, histórico de clipboard, agente de polkit e wallpaper. Ele substitui
+waybar, dunst, hypridle, hyprlock, hyprpaper, cliphist e polkit-gnome.
+
+### Atalhos
+
+| Atalho | Ação |
+| --- | --- |
+| `SUPER+SPACE` | launcher (apps, arquivos, calculadora) |
+| `SUPER+C` | histórico de clipboard |
+| `SUPER+P` | seletor de cor |
+| `SUPER+ESC` | menu de energia |
+| `SUPER+L` | bloquear a tela |
+| `SUPER+ALT+N` | central de notificações |
+| `SUPER+M` | lista de processos |
+| `SUPER+,` | configurações do DMS |
+| `SUPER+R` | reiniciar o DMS |
+| `SUPER+SHIFT+H` | liga/desliga o bloqueio de sites no `/etc/hosts` |
+| `SUPER+SHIFT+P` | alterna o perfil de energia |
+| `Print` / `SHIFT+Print` | screenshot da tela / de uma área |
+
+### O que continua fora do DMS
+
+- **Screenshot:** o DMS só tira print no niri, então continua o script do rofi (grim +
+  slurp + swappy, com o `hyprpicker` congelando a tela durante a seleção).
+- **Filtro de luz azul:** o `hyprsunset` segue com os 3 degraus por horário do
+  `hyprsunset.conf`. O modo noturno do DMS tem só dois níveis e fica desligado.
+- **Tema:** as cores dinâmicas do DMS (matugen) estão desligadas
+  (`DMS_DISABLE_MATUGEN=1` em `environment.lua`) para não sobrescrever o tema Tokyo
+  Night de GTK e Qt.
+- **Luz do teclado, tampa e `monitor-guard`:** continuam nos scripts próprios.
+
+### Widget de bloqueio de sites
+
+O antigo módulo da waybar virou o plugin `toggleHosts`, linkado pelo stow em
+`~/.config/DankMaterialShell/plugins/ToggleHosts`. Plugins não aparecem sozinhos na
+barra. Para ativar:
+
+1. Abra as configurações (`SUPER+,`) → **Plugins** → **Scan for Plugins**.
+2. Ative **Bloqueio de sites**.
+3. Adicione o widget à barra na aba de widgets da barra.
+
+O atalho `SUPER+SHIFT+H` funciona mesmo sem o widget.
+
+### Onde fica a configuração
+
+O DMS grava as preferências em `~/.config/DankMaterialShell/settings.json` e o estado
+(wallpaper, modo noturno) em `~/.local/state/DankMaterialShell/session.json`. Como a
+própria interface escreve nesses arquivos, eles **não** são linkados pelo stow. O
+`install.sh` só copia os valores iniciais quando os arquivos ainda não existem.
+
+> O histórico antigo do cliphist não é importado: o clipboard do DMS usa um banco
+> próprio.
+
+### Atualizar uma máquina já instalada
+
+A config do Hyprland agora é `hyprland.lua` (o formato `.conf` foi deprecado no
+Hyprland 0.55). O Hyprland escolhe o formato **só ao iniciar**, e `~/.config/hypr` é um
+symlink para este repositório. Por isso, a sessão aberta pode mostrar erro de config
+ou uma barra antiga até você sair e entrar de novo.
+
+```bash
+git pull
+rm -f ~/.config/waybar ~/.config/dunst   # symlinks para pastas que não existem mais
+./pre.sh && ./install.sh                  # ambos idempotentes: restow + pacotes + DMS
+```
+
+Depois, **saia da sessão e entre de novo**.
 
 ---
 

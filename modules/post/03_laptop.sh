@@ -16,7 +16,7 @@ configure_laptop() {
 
   # --- Perfis de energia -----------------------------------------------------
   # O power-profiles-daemon expoe os perfis power-saver/balanced/performance
-  # via D-Bus; e o que o modulo da waybar e o powerprofilesctl consomem.
+  # via D-Bus; e o que o widget do DMS e o powerprofilesctl consomem.
   if pacman -Qq power-profiles-daemon &>/dev/null; then
     echo "Habilitando power-profiles-daemon..."
     sudo systemctl enable --now power-profiles-daemon.service || true

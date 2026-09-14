@@ -10,7 +10,7 @@ M.mainMod = "SUPER" -- tecla "Windows" como modificador principal
 
 M.terminal = "kitty"
 M.fileManager = "nautilus"
-M.menu = "~/.config/rofi/launchers/type-2/launcher.sh"
+M.menu = "dms ipc call spotlight toggle"
 M.browser = "zen-browser || flatpak run app.zen_browser.zen || firefox"
 M.notes = "obsidian || flatpak run md.obsidian.Obsidian"
 

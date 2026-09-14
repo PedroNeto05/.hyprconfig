@@ -26,3 +26,8 @@ hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 -- GTK / Libadwaita
 hl.env("GTK_APPLICATION_PREFER_DARK_THEME", "1")
 hl.env("GTK_APPEARANCE_PREFERENCE", "dark")
+
+-- DankMaterialShell: nao gera cores a partir do wallpaper (matugen). Sem isso o
+-- DMS reescreveria o tema de GTK/Qt/terminal e brigaria com o Tokyo Night fixo
+-- do pacote `themes`.
+hl.env("DMS_DISABLE_MATUGEN", "1")

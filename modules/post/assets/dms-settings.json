@@ -1,0 +1,16 @@
+{
+    "acLockTimeout": 300,
+    "acMonitorTimeout": 330,
+    "acSuspendTimeout": 1800,
+
+    "batteryLockTimeout": 180,
+    "batteryMonitorTimeout": 210,
+    "batterySuspendTimeout": 900,
+
+    "lockBeforeSuspend": true,
+
+    "batteryLowThreshold": 20,
+    "batteryNotifyLow": true,
+    "batteryCriticalThreshold": 10,
+    "batteryNotifyCritical": true
+}

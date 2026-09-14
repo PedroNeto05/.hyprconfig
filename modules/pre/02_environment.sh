@@ -4,9 +4,15 @@ setup_pre_environment() {
   echo "Preparando pastas base do sistema para evitar conflitos com o Stow..."
   mkdir -p "$HOME/.config" "$HOME/.local/share" "$HOME/.local/bin"
 
+  # O DMS escreve settings.json e outros arquivos em ~/.config/DankMaterialShell.
+  # Criar a pasta antes impede o stow de "dobrar" o diretorio inteiro num
+  # symlink para o repo, o que jogaria esses arquivos dentro do git: assim so a
+  # pasta do plugin vira link.
+  mkdir -p "$HOME/.config/DankMaterialShell/plugins"
+
   echo "Aplicando dotfiles com Stow (Modular)..."
 
-  local PACKAGES=(hypr rofi waybar keyboard themes git vesktop dunst nautilus-scripts systemd-daemons scripts swappy zathura)
+  local PACKAGES=(hypr rofi dms keyboard themes git vesktop nautilus-scripts systemd-daemons scripts swappy zathura)
 
   for pkg in "${PACKAGES[@]}"; do
     if [ -d "$DOTFILES_DIR/$pkg" ]; then

@@ -3,13 +3,14 @@
 -- Equivalente ao antigo exec-once: roda uma vez, quando o Hyprland inicia.
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("waybar")
-    hl.exec_cmd("dunst")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store -max-items 500")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store -max-items 500")
-    hl.exec_cmd("hyprpaper")
-    hl.exec_cmd("hypridle")
-    hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
+    -- DankMaterialShell: barra, notificacoes, lock e idle (tempos separados
+    -- para bateria e tomada), launcher, clipboard, agente de polkit e wallpaper,
+    -- tudo num processo so. Substitui waybar, dunst, hypridle, hyprlock,
+    -- hyprpaper, cliphist e polkit-gnome.
+    hl.exec_cmd("dms run")
+
+    -- Mantido fora do DMS: o modo noturno do DMS tem so dois niveis (dia/noite),
+    -- e o hyprsunset.conf usa tres degraus por horario.
     hl.exec_cmd("hyprsunset")
 
     -- corectrl so e instalado em desktop com GPU AMD (ver PKG_GPU_TUNING_AMD); o

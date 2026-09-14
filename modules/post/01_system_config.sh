@@ -150,6 +150,8 @@ EOF
 
   configure_laptop
 
+  configure_dms
+
   local INSTALLER="$SCRIPT_DIR/modules/post/02_daemons.sh"
   if [ -f "$INSTALLER" ]; then
     echo "Iniciando ativacao dos servicos via 02_daemons.sh..."

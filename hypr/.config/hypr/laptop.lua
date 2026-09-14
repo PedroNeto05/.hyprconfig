@@ -2,6 +2,9 @@
 --
 -- Este arquivo e sempre carregado (require no fim do hyprland.lua). Em desktop
 -- tudo aqui e no-op: nao ha "Lid Switch" nem teclas XF86Kbd*, entao nada casa.
+--
+-- Idle, lock e aviso de bateria ficam no DankMaterialShell (tempos separados
+-- para bateria e tomada, ver modules/post/assets/dms-settings.json).
 
 local programs = require("programs")
 local mainMod = programs.mainMod
@@ -30,7 +33,8 @@ hl.config({
 })
 
 -- --- Teclas de hardware extras de notebook -----------------------------------
--- Retroiluminacao do teclado (quando exposta como led "*::kbd_backlight").
+-- Retroiluminacao do teclado (quando exposta como led "*::kbd_backlight"). O
+-- DMS controla so o brilho da tela, entao aqui continua o brightnessctl.
 hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd([[brightnessctl -d "*::kbd_backlight" set +33%]]), { locked = true, repeating = true })
 hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd([[brightnessctl -d "*::kbd_backlight" set 33%-]]), { locked = true, repeating = true })
 
@@ -38,5 +42,5 @@ hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd([[brightnessctl -d "*::kbd_back
 hl.bind("XF86RFKill", hl.dsp.exec_cmd("rfkill toggle all"), { locked = true })
 hl.bind("XF86Sleep",  hl.dsp.exec_cmd("systemctl suspend"), { locked = true })
 
--- Alterna o perfil de energia (mesma acao do clique no widget da waybar).
-hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("~/.config/waybar/scripts/power-profile.sh next"))
+-- Alterna o perfil de energia (power-profiles-daemon), igual ao widget do DMS.
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("dms ipc call powerprofile cycle"))

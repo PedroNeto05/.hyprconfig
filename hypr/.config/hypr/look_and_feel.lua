@@ -113,3 +113,12 @@ hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "q
 --     border_size = 0,
 --     rounding    = 0,
 -- })
+
+-- Sem animacao de layer nas superficies do DankMaterialShell (barra, popouts,
+-- modais): o DMS anima os proprios componentes, e a animacao do Hyprland por
+-- cima fica duplicada. Recomendacao da doc de compositores do DMS.
+hl.layer_rule({
+    name    = "dms-no-anim",
+    match   = { namespace = "dms" },
+    no_anim = true,
+})

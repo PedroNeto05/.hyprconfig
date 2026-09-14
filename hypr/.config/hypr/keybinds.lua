@@ -1,24 +1,44 @@
 -- See https://wiki.hypr.land/configuring/core/binds/
+--
+-- Atalhos de interface chamam o DankMaterialShell por IPC (`dms ipc call
+-- <alvo> <metodo>`). Lista de alvos: `dms ipc call` sem argumentos, ou
+-- https://danklinux.com/docs/1.5/dankmaterialshell/keybinds-ipc
 
 local programs = require("programs")
 local mainMod = programs.mainMod
 
-hl.bind(mainMod .. " + T",      hl.dsp.exec_cmd(programs.terminal))
-hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
-hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd("~/.config/rofi/clipboard/type-1/clipboard.sh"))
-hl.bind(mainMod .. " + P",      hl.dsp.exec_cmd("hyprpicker -a"))
-hl.bind(mainMod .. " + R",      hl.dsp.exec_cmd("bash -lc 'pkill -USR1 waybar'"))
-hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(programs.browser))
-hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("~/.config/rofi/powermenu/type-2/powermenu.sh"))
-hl.bind(mainMod .. " + F",      hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(programs.fileManager))
-hl.bind(mainMod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + SPACE",  hl.dsp.exec_cmd(programs.menu))
-hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("hyprlock"))
-hl.bind("Print",                hl.dsp.exec_cmd("~/.config/rofi/screenshot/type-1/screenshot.sh"))
-hl.bind("SHIFT + Print",        hl.dsp.exec_cmd("~/.config/rofi/screenshot/type-1/screenshot.sh area"))
+-- Apps
+hl.bind(mainMod .. " + T",         hl.dsp.exec_cmd(programs.terminal))
+hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd(programs.browser))
+hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(programs.fileManager))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd(programs.notes))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(programs.quickNotes))
+
+-- DankMaterialShell
+hl.bind(mainMod .. " + SPACE",     hl.dsp.exec_cmd(programs.menu))
+hl.bind(mainMod .. " + C",         hl.dsp.exec_cmd("dms ipc call clipboard toggle"))
+hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd("dms ipc call color-picker toggle"))
+hl.bind(mainMod .. " + ESCAPE",    hl.dsp.exec_cmd("dms ipc call powermenu toggle"))
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("dms ipc call lock lock"))
+hl.bind(mainMod .. " + ALT + N",   hl.dsp.exec_cmd("dms ipc call notifications toggle"))
+hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("dms ipc call processlist focusOrToggle"))
+hl.bind(mainMod .. " + comma",     hl.dsp.exec_cmd("dms ipc call settings focusOrToggle"))
+-- Antes recarregava a waybar; agora reinicia o shell inteiro.
+hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd("dms restart"))
+
+-- Bloqueio de sites no /etc/hosts. Tambem existe como widget da barra (plugin
+-- toggleHosts); o atalho garante o acesso mesmo sem o widget adicionado.
+hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd([[pkexec "$HOME/.myscripts/hosts/toggle_hosts.sh"]]))
+
+-- Screenshot: o DMS so tira print no niri, entao continua o script do rofi
+-- (grim + slurp + swappy).
+hl.bind("Print",         hl.dsp.exec_cmd("~/.config/rofi/screenshot/type-1/screenshot.sh"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/rofi/screenshot/type-1/screenshot.sh area"))
+
+-- Janelas
+hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -47,16 +67,16 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+-- Volume e brilho pelo DMS, que mostra o OSD na tela.
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("dms ipc call audio increment 5"),      { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("dms ipc call audio decrement 5"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("dms ipc call audio mute"),             { locked = true })
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("dms ipc call audio micmute"),          { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("dms ipc call brightness increment 5"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("dms ipc call brightness decrement 5"), { locked = true, repeating = true })
 
--- Requires playerctl
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+-- Midia
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("dms ipc call mpris next"),      { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("dms ipc call mpris playPause"), { locked = true })
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("dms ipc call mpris playPause"), { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("dms ipc call mpris previous"),  { locked = true })

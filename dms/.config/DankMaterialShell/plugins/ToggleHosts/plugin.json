@@ -1,0 +1,12 @@
+{
+    "id": "toggleHosts",
+    "name": "Bloqueio de sites",
+    "description": "Liga e desliga o bloqueio de sites no /etc/hosts (toggle_hosts.sh)",
+    "version": "1.0.0",
+    "author": "PedroNeto05",
+    "type": "widget",
+    "capabilities": ["dankbar-widget"],
+    "component": "./ToggleHostsWidget.qml",
+    "icon": "block",
+    "permissions": ["process"]
+}
