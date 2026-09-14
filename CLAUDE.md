@@ -12,8 +12,8 @@ log messages are written in **Portuguese (pt-BR)**; keep that language when edit
 
 Dotfiles are deployed with **GNU Stow**, not copied. Each top-level directory (`hypr`, `waybar`,
 `rofi`, `themes`, `scripts`, `systemd-daemons`, `nautilus-scripts`, etc.) is a *stow package* whose
-internal tree mirrors `$HOME`. For example `hypr/.config/hypr/hyprland.conf` is symlinked to
-`~/.config/hypr/hyprland.conf`. When adding a new config file, place it at the real path it should
+internal tree mirrors `$HOME`. For example `hypr/.config/hypr/hyprland.lua` is symlinked to
+`~/.config/hypr/hyprland.lua`. When adding a new config file, place it at the real path it should
 occupy under `$HOME`, prefixed by its package directory.
 
 The list of packages that actually get stowed lives in `PACKAGES` inside
@@ -46,15 +46,25 @@ Notes:
 
 ## Hyprland config
 
-`hypr/.config/hypr/hyprland.conf` is only a dispatcher: it `source`s topic files in the same dir
-(`monitor.conf`, `programs.conf`, `autostart.conf`, `environment.conf`, `permissions.conf`,
-`look_and_feel.conf`, `input.conf`, `keybinds.conf`, `windows_and_workspaces.conf`, and last
-`laptop.conf`). Edit the relevant topic file, not the dispatcher.
+Hyprland 0.55+ uses **Lua** config (hyprlang `.conf` is deprecated and will be dropped).
+`hypr/.config/hypr/hyprland.lua` is only a dispatcher that `require`s topic modules in the same dir
+(`monitor`, `autostart`, `environment`, `permissions`, `look_and_feel`, `input`, `keybinds`,
+`windows_and_workspaces`, and last `laptop`). Edit the relevant topic file, not the dispatcher. The
+config dir is already on Lua's `package.path`, so `require("input")` loads `input.lua`.
 
-`laptop.conf` is sourced **last** because it uses `$mainMod` from `keybinds.conf`. It is always
-loaded on every machine — on a desktop none of its rules match a real device (no `Lid Switch`, no
-`XF86Kbd*` keys), so it needs no conditional source. Validate any change with
-`hyprctl configerrors`: the configs are stowed, so Hyprland reloads them the moment you save.
+- Lua `local`s are file-scoped (unlike hyprlang `$vars`, which leaked across `source`d files), so
+  shared values live in `programs.lua`, which returns a table: `local programs = require("programs")`
+  then `programs.mainMod`, `programs.terminal`, etc.
+- Mouse binds (the old `bindm`) need `{ mouse = true }`; `bindl`/`bindel` map to
+  `{ locked = true }` / `{ locked = true, repeating = true }`.
+- `hypridle.conf`, `hyprlock.conf`, `hyprpaper.conf` and `hyprsunset.conf` are **not** Hyprland
+  configs: those tools still read hyprlang, so they stay `.conf`.
+- `laptop.lua` is always loaded on every machine — on a desktop none of its rules match a real
+  device (no `Lid Switch`, no `XF86Kbd*` keys), so it needs no conditional require.
+- Validate with `Hyprland --verify-config -c <checkout>/hypr/.config/hypr/hyprland.lua`; it works on
+  any checkout without restarting the session. `~/.config/hypr` is a folded stow symlink to
+  `~/.hyprconfig/hypr/.config/hypr`, so edits in that checkout are live, but Hyprland picks `.lua`
+  vs `.conf` only at startup.
 
 ## Nautilus custom scripts (Python)
 
