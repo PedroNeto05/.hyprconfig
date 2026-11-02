@@ -12,7 +12,20 @@ configure_post_installation() {
 
   echo "Habilitando otimizacoes de desempenho/responsividade..."
   if pacman -Qq ananicy-cpp &>/dev/null; then
-    sudo systemctl enable --now ananicy-cpp.service || true
+    # O Hyprland >= 0.57 roda em tempo real (SCHED_RR). Com o
+    # cgroup_realtime_workaround ligado (padrao), o ananicy move todo processo
+    # RT para o cgroup raiz: o Hyprland sai do session-N.scope do logind e tudo
+    # que ele lanca fica "sem sessao" -- poweroff/reboot/suspend do powermenu
+    # passam a exigir senha e falham em silencio, e o polkit-gnome morre.
+    echo "Desativando o cgroup_realtime_workaround do ananicy-cpp..."
+    sudo mkdir -p /etc/ananicy.d
+    sudo tee /etc/ananicy.d/ananicy.conf >/dev/null <<'EOF'
+# Gerado por modules/post/01_system_config.sh (dotfiles). Mantem o Hyprland,
+# que roda em SCHED_RR, dentro da sessao do logind.
+cgroup_realtime_workaround = false
+EOF
+    sudo systemctl enable ananicy-cpp.service || true
+    sudo systemctl restart ananicy-cpp.service || true
   fi
   if pacman -Qq earlyoom &>/dev/null; then
     sudo systemctl enable --now earlyoom.service || true

@@ -98,9 +98,14 @@ Runtime control from scripts also changed: `hyprctl dispatch` takes a Lua dispat
 `'hl.dsp.exit()'`), and `hyprctl keyword` is gone — use `hyprctl eval '<lua>'` instead (e.g.
 `lid.sh` toggles the panel with `hl.monitor({ output = ..., disabled = true })`).
 
-The Hyprland process sits outside the logind `session-N.scope`, so children it spawns have "no
-session" — polkit agents and polkit-backed helpers (corectrl) die. `autostart.lua` launches those
-through `systemd-run --user --scope`.
+Hyprland >= 0.57 runs as a realtime task (`SCHED_RR`). `ananicy-cpp`'s default
+`cgroup_realtime_workaround = true` moves every RT task into the root cgroup, which pulls Hyprland
+out of the logind `session-N.scope`: everything it spawns then has "no session", so logind answers
+`challenge` for poweroff/reboot/suspend (the powermenu silently does nothing) and polkit agents die.
+`modules/post/01_system_config.sh` writes `/etc/ananicy.d/ananicy.conf` with the workaround off;
+check with `cat /proc/$(pgrep -x Hyprland)/cgroup` (must show `session-N.scope`, not `0::/`).
+`autostart.lua` still launches polkit-gnome and corectrl through `systemd-run --user --scope` as a
+belt-and-braces measure.
 
 ## Nautilus custom scripts (Python)
 
