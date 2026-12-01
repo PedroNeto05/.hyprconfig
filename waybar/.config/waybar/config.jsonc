@@ -20,7 +20,6 @@
     "bluetooth",
     "custom/voxtype",
     "custom/hyprsunset",
-    "custom/toggle_hosts",
     "idle_inhibitor",
     "network",
     "custom/power-profile",
@@ -168,12 +167,5 @@
     },
     "tooltip": true,
     "on-click": "voxtype record toggle",
-  },
-  "custom/toggle_hosts": {
-    "return-type": "json",
-    "exec": "if grep -q '# === SCRIPT BLOCK START ===' /etc/hosts; then echo '{\"text\": \"󰪎\", \"class\": \"blocked\"}'; else echo '{\"text\": \"󰖟\", \"class\": \"free\"}'; fi",
-    "interval": 2,
-    "on-click": "pkexec ~/.config/waybar/scripts/toggle_hosts.sh",
-    "tooltip": false,
   },
 }

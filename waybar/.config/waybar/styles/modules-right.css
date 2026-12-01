@@ -4,7 +4,6 @@
 #bluetooth,
 #custom-voxtype,
 #custom-hyprsunset,
-#custom-toggle_hosts,
 #idle_inhibitor,
 #network,
 #custom-power-profile,
@@ -32,7 +31,6 @@
 #bluetooth,
 #custom-voxtype,
 #custom-hyprsunset,
-#custom-toggle_hosts,
 #idle_inhibitor,
 #network,
 #custom-power-profile {
@@ -48,7 +46,6 @@
 #bluetooth { font-size: 19px; }
 #custom-voxtype { font-size: 18.5px; }
 #custom-hyprsunset { font-size: 16px; }
-#custom-toggle_hosts { font-size: 18px; }
 #idle_inhibitor { font-size: 17px; }
 #network { font-size: 18px; }
 #custom-power-profile { font-size: 18px; }
@@ -59,7 +56,6 @@
 #bluetooth:hover,
 #custom-voxtype:hover,
 #custom-hyprsunset:hover,
-#custom-toggle_hosts:hover,
 #idle_inhibitor:hover,
 #network:hover,
 #custom-power-profile:hover,
