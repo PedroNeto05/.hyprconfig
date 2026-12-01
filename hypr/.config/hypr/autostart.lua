@@ -5,8 +5,8 @@
 local startup = {
     "waybar",
     "dunst",
-    "wl-paste --type text --watch cliphist store -max-items 500",
-    "wl-paste --type image --watch cliphist store -max-items 500",
+    "wl-paste --type text --watch cliphist -max-items 500 store",
+    "wl-paste --type image --watch cliphist -max-items 500 store",
     "hyprpaper",
     "hypridle",
     "hyprsunset",

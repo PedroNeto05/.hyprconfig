@@ -1,0 +1,6 @@
+[Unit]
+Description=Expira imagens antigas do historico do clipboard (cliphist)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.myscripts/daemons/cliphist-expire.sh
