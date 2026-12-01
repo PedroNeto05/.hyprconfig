@@ -1,25 +1,4 @@
-/* Toggle Hosts — mesmo estilo do idle_inhibitor e hyprsunset (Tokyo Night) */
-#custom-toggle_hosts {
-  background-color: #1a1b26;
-  padding: 0.3rem 0.6rem;
-  margin: 5px 0px;
-  border-radius: 0;
-  box-shadow: none;
-  min-width: 0;
-  border: none;
-  transition:
-    background-color 0.2s ease-in-out,
-    color 0.2s ease-in-out;
-  font-size: 14px;
-
-  padding-right: 0.85rem; /* Ajuste para o ícone */
-  color: #c6d0f5;
-}
-
-/* Hover igual ao idle_inhibitor */
-#custom-toggle_hosts:hover {
-  background-color: rgb(41, 42, 53);
-}
+/* Toggle Hosts (Tokyo Night). Layout em modules-right.css. */
 
 /* Estado Livre (DNS Normal) */
 #custom-toggle_hosts.free {

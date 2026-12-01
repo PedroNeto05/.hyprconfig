@@ -1,24 +1,4 @@
-/* Voxtype (ditado por voz) — mesmo estilo do idle_inhibitor e hyprsunset (Tokyo Night) */
-#custom-voxtype {
-  background-color: #1a1b26;
-  padding: 0.3rem 0.6rem;
-  margin: 5px 0px;
-  border-radius: 0;
-  box-shadow: none;
-  min-width: 0;
-  border: none;
-  transition:
-    background-color 0.2s ease-in-out,
-    color 0.2s ease-in-out;
-  font-size: 14px;
-
-  padding-right: 0.85rem; /* Ajuste para o ícone */
-  color: #c6d0f5;
-}
-
-#custom-voxtype:hover {
-  background-color: rgb(41, 42, 53);
-}
+/* Voxtype (ditado por voz) — Tokyo Night. Layout em modules-right.css. */
 
 /* Pronto para gravar */
 #custom-voxtype.idle {

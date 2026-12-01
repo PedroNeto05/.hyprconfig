@@ -1,0 +1,84 @@
+/* Grupo da direita (bluetooth ... pulseaudio) — Tokyo Night.
+   Espacamento e tamanho centralizados aqui para todos os modulos terem o mesmo
+   gap; os arquivos de cada modulo so definem cores e estados. */
+#bluetooth,
+#custom-voxtype,
+#custom-hyprsunset,
+#custom-toggle_hosts,
+#idle_inhibitor,
+#network,
+#custom-power-profile,
+#custom-backlight,
+#battery,
+#pulseaudio {
+  background-color: #1a1b26;
+  color: #c6d0f5;
+  margin: 5px 0px;
+  padding: 0px 6px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  /* Variante Propo: cada icone tem a largura real do glifo, entao fica
+     centralizado; na "Nerd Font" comum alguns transbordam para o lado. */
+  font-family: 'JetBrainsMono Nerd Font Propo', 'JetBrainsMono Nerd Font', sans-serif;
+  font-size: 15px;
+  transition:
+    background-color 0.2s ease-in-out,
+    color 0.2s ease-in-out;
+}
+
+/* Modulos so de icone: mesma largura, para os glifos (que tem larguras
+   diferentes na Nerd Font) ficarem igualmente espacados. */
+#bluetooth,
+#custom-voxtype,
+#custom-hyprsunset,
+#custom-toggle_hosts,
+#idle_inhibitor,
+#network,
+#custom-power-profile {
+  min-width: 18px;
+}
+
+/* Modulos com texto: o numero vai num <span font_size='10pt'> no format,
+   entao o font-size aqui so define o tamanho do icone. */
+
+/* Ajuste fino por icone: cada glifo Material ocupa uma area diferente da
+   grade (o bluetooth e fino, o sol e o olho sao largos), entao o font-size
+   de cada um foi calibrado medindo a tela para o maior lado dar ~16px (mesmo tamanho dos icones do tray). */
+#bluetooth { font-size: 19px; }
+#custom-voxtype { font-size: 18.5px; }
+#custom-hyprsunset { font-size: 16px; }
+#custom-toggle_hosts { font-size: 18px; }
+#idle_inhibitor { font-size: 17px; }
+#network { font-size: 18px; }
+#custom-power-profile { font-size: 18px; }
+#custom-backlight { font-size: 18px; }
+#battery { font-size: 18px; }
+#pulseaudio { font-size: 19.5px; }
+
+#bluetooth:hover,
+#custom-voxtype:hover,
+#custom-hyprsunset:hover,
+#custom-toggle_hosts:hover,
+#idle_inhibitor:hover,
+#network:hover,
+#custom-power-profile:hover,
+#custom-backlight:hover,
+#battery:hover,
+#pulseaudio:hover {
+  background-color: rgb(41, 42, 53);
+}
+
+/* Pontas do grupo. */
+#bluetooth {
+  padding-left: 9px;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+#pulseaudio {
+  padding-right: 9px;
+  margin-right: 2px;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}

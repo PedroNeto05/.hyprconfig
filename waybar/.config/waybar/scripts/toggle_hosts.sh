@@ -36,7 +36,7 @@ main() {
     sed -i "/^$MARKER_START$/,/^$MARKER_END$/d" "$HOSTS_FILE"
     systemctl restart systemd-resolved || true
 
-    send_notification "Hosts Management" "Status: Unblocked"
+    send_notification "Bloqueio de sites" "Desbloqueado"
   else
     {
       echo "$MARKER_START"
@@ -50,7 +50,7 @@ main() {
 
     systemctl restart systemd-resolved || true
 
-    send_notification "Hosts Management" "Status: Blocked"
+    send_notification "Bloqueio de sites" "Bloqueado"
   fi
 }
 

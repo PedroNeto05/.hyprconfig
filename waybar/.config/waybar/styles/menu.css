@@ -1,0 +1,81 @@
+/* Menus de clique direito (itens do tray via dbusmenu) — Tokyo Night.
+   Esses menus sao GtkMenu criados dentro do processo do Waybar, entao este
+   CSS vale para eles. O "* { padding: 0 }" do globals.css deixava os itens
+   colados; aqui o espacamento e devolvido. */
+window.popup,
+window.popup.background,
+window.popup decoration {
+  background-color: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+menu,
+.menu,
+.context-menu {
+  background-color: #1a1b26;
+  border: 1px solid rgba(153, 209, 219, 0.2);
+  border-radius: 8px;
+  padding: 6px;
+  margin: 0;
+}
+
+menu menuitem {
+  font-family: 'JetBrainsMono Nerd Font', sans-serif;
+  font-size: 13px;
+  color: #c6d0f5;
+  min-height: 0;
+  padding: 6px 12px;
+  margin: 1px 0;
+  border-radius: 6px;
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+}
+
+menu menuitem label {
+  padding: 0;
+}
+
+menu menuitem:hover {
+  background-color: rgb(41, 42, 53);
+  color: #99d1db;
+  box-shadow: inset 0 0 0 1px rgba(153, 209, 219, 0.2);
+}
+
+menu menuitem:active {
+  background-color: rgba(153, 209, 219, 0.12);
+}
+
+/* Itens desabilitados (ex.: "Pro plan", "Usage: 14%") viram texto informativo. */
+menu menuitem:disabled,
+menu menuitem:disabled label {
+  color: #565f89;
+}
+
+menu menuitem:disabled:hover {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+menu menuitem accelerator {
+  color: #565f89;
+}
+
+menu menuitem arrow {
+  min-width: 16px;
+  min-height: 16px;
+  color: #565f89;
+}
+
+menu menuitem check,
+menu menuitem radio {
+  min-width: 14px;
+  min-height: 14px;
+  margin-right: 6px;
+  color: #99d1db;
+}
+
+menu separator {
+  background-color: rgba(153, 209, 219, 0.12);
+  min-height: 1px;
+  margin: 5px 6px;
+}
