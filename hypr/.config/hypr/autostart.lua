@@ -30,7 +30,11 @@ local startup = {
     -- pela unit systemd do pacote: sem uwsm o graphical-session.target nunca fica
     -- ativo, e o daemon precisa herdar WAYLAND_DISPLAY (wtype) e
     -- HYPRLAND_INSTANCE_SIGNATURE (hyprctl).
-    "sh -c 'command -v voxtype >/dev/null && voxtype -q daemon'",
+    -- O sleep e proposital: o daemon le o modelo large-v3-turbo (1,6 GB) e sobe
+    -- pra VRAM ao iniciar, saturando o SSD por ~20 s logo apos o login; nesse
+    -- intervalo kitty/browser/nautilus ficavam travados esperando disco. O
+    -- escalonador e mq-deadline (ignora ionice), entao a saida e adiar.
+    "sh -c 'command -v voxtype >/dev/null && sleep 45 && exec voxtype -q daemon'",
 }
 
 hl.on("hyprland.start", function()
