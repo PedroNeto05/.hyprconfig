@@ -138,6 +138,55 @@ O que muda no modo gaming:
 
 ---
 
+### SSD secundário (Workspace) e snapshots
+
+O `./pre.sh` procura um **segundo SSD vazio** (sem partições nem sistema de arquivos).
+Se encontrar, mostra modelo, série e tamanho e **pergunta** se ele deve virar o
+*Workspace* — nada é formatado sem digitar `FORMATAR <série>`. Sem SSD vazio, ou com
+o Workspace já configurado, a etapa é pulada. Para testar sem alterar nada:
+
+```bash
+sudo bash modules/pre/04_workspace_ssd.sh --user "$USER" --dry-run [--device /dev/sdX]
+```
+
+O SSD vira um Btrfs **independente** do sistema (label `Workspace`, `compress=zstd:3`),
+montado em `~/Workspace`, com os subvolumes:
+
+| Subvolume | Conteúdo | Snapshots |
+| --- | --- | --- |
+| `@workspace` | `code`, `Projects`, `bancada`, `notes`, `Documents`, `Downloads`, `Pictures`, `Videos`, `Music`, `models` | automáticos (`workspace`) |
+| `@development` | Android SDK/AVDs (sem CoW), toolchains do PlatformIO, Bottles | manuais (`development`) |
+| `@cache` | caches do Gradle, PlatformIO e Playwright | nenhum |
+| `@games` | `~/Games`, PrismLauncher | nenhum |
+| `@docker` / `@containerd` | `/var/lib/docker` e `/var/lib/containerd` | nenhum |
+
+Os caminhos **não mudam**: as pastas são *bind mounts* (`~/code`, `~/Android`…), os
+dados internos de ferramentas são symlinks (`~/.gradle/caches`…) e o Docker é montado
+no próprio `/var/lib/docker`. Sem o SSD o sistema inicia normalmente (`nofail`): os
+pontos de montagem ficam vazios e imutáveis (`chattr +i`) e Docker/containerd não
+iniciam. Num sistema já em uso os dados são copiados (rsync + checksum) e os originais
+ficam em `~/.pre-ssd2` até você apagar.
+
+Snapshot manual antes de atualizar um SDK ou o Fusion:
+
+```bash
+snapper -c development create -d "antes da atualização" --cleanup-algorithm number
+```
+
+A política de snapshots (`modules/pre/05_snapshots.sh`) usa faixas `mín-máx`: guarda
+até o máximo e, se o disco ficar com menos de 25% livre, apaga os mais antigos até o
+mínimo. O `~/.cache` vira um subvolume próprio, fora dos snapshots da home.
+
+| Config | Horários | Diários | Semanais | Mensais | pacman (pre/post) |
+| --- | --- | --- | --- | --- | --- |
+| `root` | — | 2–5 | 0–2 | — | 4–10 |
+| `home` | 2–6 | 3–7 | 0–2 | — | — |
+| `workspace` | 4–12 | 3–7 | 1–4 | 0–2 | — |
+| `development` | — | — | — | — | manuais 2–5 |
+
+> No Windows, **não inicialize nem formate** o disco do Workspace pelo Gerenciamento
+> de Disco: o Windows não lê Btrfs e o mostra como "não alocado".
+
 ## Instalações Opcionais
 
 Você pode adicionar componentes extras ao seu sistema utilizando os comandos abaixo.

@@ -26,7 +26,9 @@ Two entrypoints, run in order; both resolve their own dir into `$DOTFILES_DIR`/`
 
 - `./pre.sh` → `modules/pre/01_dependencies.sh` (pacman essentials + bootstraps `yay`) then
   `modules/pre/02_environment.sh` (stows packages, installs rofi fonts, clones `~/.dotfiles` and
-  runs its `stow.sh`, conditionally runs `03_btrfs.sh` if `snapper` is present, installs tmux TPM).
+  runs its `stow.sh`, conditionally runs `03_btrfs.sh` if `snapper` is present, runs
+  `04_workspace_ssd.sh` (optional second-SSD "Workspace") and, with snapper, `05_snapshots.sh`
+  (retention policy), then installs tmux TPM).
 - `./install.sh [--gaming] [--plymouth] [--cpu V] [--gpu V]` → `modules/install/00_hardware.sh`
   (CPU/GPU/chassis detection) → `modules/install/01_packages.sh` (`install_main_packages`)
   then `modules/post/01_system_config.sh` (`configure_post_installation`), which invokes
@@ -73,6 +75,16 @@ Notes:
   `Permission denied (13)` / `Too many levels of symbolic links (40)` — is a Windows/Linux link-key
   mismatch: fix with `sudo bash ~/.myscripts/bluetooth/bt-sync-windows-keys.sh`, which copies the
   Windows BR/EDR keys into `/var/lib/bluetooth` (README → "Bluetooth em dual boot com o Windows").
+- `03_btrfs.sh`, `04_workspace_ssd.sh` and `05_snapshots.sh` are standalone root scripts run with
+  `sudo bash` (not sourced). `04` only acts on an **empty** second SSD (no partitions, no FS
+  signatures, no leftover FS at 1 MiB) and requires typing `FORMATAR <serial>`; it is skipped when
+  `LABEL=Workspace` already exists. It keeps every path unchanged (bind mounts for user dirs,
+  symlinks for tool caches, `/var/lib/docker` and `/var/lib/containerd` mounted in place) and makes
+  each empty mountpoint `chattr +i` so nothing is written to the system disk when the SSD is
+  missing. Layout lives in the `BINDS`/`SYMLINKS`/`SYSTEM_MOUNTS` arrays; `--dry-run` prints the plan.
+  `03_btrfs.sh` checks fstab by **mountpoint**, so it never re-adds `/var/lib/docker` on the system
+  disk after `04` moved it. `05` sets snapper limits as `min-max` ranges with `FREE_LIMIT=0.25`
+  (works without btrfs quotas) and turns `~/.cache` into its own subvolume (out of home snapshots).
 - README references `./pre-install.sh`, but the actual file is `./pre.sh`.
 
 ## Hyprland config

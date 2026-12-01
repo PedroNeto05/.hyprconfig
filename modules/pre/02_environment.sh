@@ -58,6 +58,18 @@ setup_pre_environment() {
     echo "Snapper nao instalado. Pulando configuracao BTRFS."
   fi
 
+  # SSD secundario opcional: so age se houver um segundo SSD vazio (e pergunta antes)
+  local WORKSPACE_SCRIPT="$SCRIPT_DIR/modules/pre/04_workspace_ssd.sh"
+  if [ -f "$WORKSPACE_SCRIPT" ]; then
+    sudo bash "$WORKSPACE_SCRIPT" --user "$USER"
+  fi
+
+  local SNAPSHOTS_SCRIPT="$SCRIPT_DIR/modules/pre/05_snapshots.sh"
+  if command -v snapper &>/dev/null && [ -f "$SNAPSHOTS_SCRIPT" ]; then
+    echo "Aplicando politica de snapshots..."
+    sudo bash "$SNAPSHOTS_SCRIPT" --user "$USER"
+  fi
+
   echo "Instalando TPM (Tmux Plugin Manager)..."
   local TPM_DIR="$HOME/.tmux/plugins/tpm"
 

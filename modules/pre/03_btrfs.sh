@@ -45,11 +45,13 @@ add_fstab_entry() {
   local subvol="$1"
   local mountpoint="$2"
 
-  if ! grep -q "subvol=$subvol" /etc/fstab; then
+  # Confere pelo ponto de montagem (entrada ativa): o 04_workspace_ssd.sh pode ter
+  # movido esse caminho para o SSD secundario, e uma segunda entrada o encobriria.
+  if awk -v t="$mountpoint" 'NF && $1 !~ /^#/ && $2 == t {f=1} END {exit !f}' /etc/fstab; then
+    echo "$mountpoint ja tem entrada no fstab. Pulando..."
+  else
     echo "Adicionando $subvol ao fstab..."
     echo "UUID=$UUID  $mountpoint  btrfs  subvol=$subvol,compress=zstd,noatime  0 0" >>/etc/fstab
-  else
-    echo "$subvol ja esta no fstab. Pulando..."
   fi
 }
 
