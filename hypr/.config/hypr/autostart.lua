@@ -34,7 +34,10 @@ local startup = {
     -- pra VRAM ao iniciar, saturando o SSD por ~20 s logo apos o login; nesse
     -- intervalo kitty/browser/nautilus ficavam travados esperando disco. O
     -- escalonador e mq-deadline (ignora ionice), entao a saida e adiar.
-    "sh -c 'command -v voxtype >/dev/null && sleep 45 && exec voxtype -q daemon'",
+    -- GGML_VK_VISIBLE_DEVICES=1: o whisper usa o device Vulkan 0 por padrao, que
+    -- aqui e a Intel UHD (integrada); o 1 e a RTX 3050. Na Intel a transcricao
+    -- ficava ~10x mais lenta. Conferir a ordem com `vulkaninfo --summary`.
+    "sh -c 'command -v voxtype >/dev/null && sleep 45 && exec env GGML_VK_VISIBLE_DEVICES=1 voxtype -q daemon'",
 }
 
 hl.on("hyprland.start", function()

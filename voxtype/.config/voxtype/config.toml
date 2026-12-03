@@ -24,6 +24,12 @@ model = "large-v3-turbo"
 # com espanhol/galego em frases curtas.
 language = ["pt", "en"]
 translate = false
+
+# O whisper nao separa pt-BR de pt-PT (os dois sao "pt"). Este texto de contexto
+# puxa a ortografia e o vocabulario para o portugues do Brasil e ajuda a nao
+# confundir frase curta com ingles. Os termos em ingles mostram que mistura e
+# normal, para ele nao traduzir nem "aportuguesar" palavras tecnicas.
+initial_prompt = "Olá, tudo bem? Então, vou te explicar o que eu fiz hoje no projeto. Você pode dar um commit, rodar o build e abrir o pull request no GitHub, beleza?"
 on_demand_loading = false
 
 [output]
