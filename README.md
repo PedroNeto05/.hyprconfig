@@ -299,69 +299,24 @@ InputMethod=qtvirtualkeyboard
 
 ### Instalação do Plymouth
 
-Se desejar instalar o Plymouth para personalizar a tela de carregamento de boot, execute o comando abaixo e siga as instruções apresentadas:
+Para ter a animação do Plymouth no boot:
 
 ```bash
 ./install.sh --plymouth
 ```
 
-**Atenção:** Para que a animação do Plymouth funcione corretamente durante o boot, você precisa realizar duas configurações manuais no sistema:
+O instalador faz tudo sozinho (e pode rodar de novo sem duplicar nada):
 
-#### 1. Adicionar o hook no `mkinitcpio.conf`
+1. Define o tema `green_blocks`.
+2. Adiciona o hook `plymouth` ao `/etc/mkinitcpio.conf`, logo depois do `udev` (ou do `systemd`), e regenera o initramfs. Sem o hook a animação só aparece no fim do boot.
+3. No **GRUB**, acrescenta `quiet splash` ao `GRUB_CMDLINE_LINUX_DEFAULT` e roda o `grub-mkconfig`.
 
-Edite o arquivo `/etc/mkinitcpio.conf` e adicione `plymouth` à linha dos `HOOKS`, preferencialmente logo após o `udev`. A linha deve ficar parecida com isto:
+Funciona também em notebook com NVIDIA: a tela interna fica ligada na iGPU (Intel/AMD), que desenha a animação. Um monitor no HDMI ligado na NVIDIA pode não mostrá-la durante o boot.
 
-```text
-HOOKS=(base udev plymouth autodetect modconf kms keyboard keymap consolefont block filesystems fsck)
-```
-
-Após salvar o arquivo, é necessário regenerar a imagem do initramfs executando:
-
-```bash
-plymouth-set-default-theme -R green_blocks
-```
-
-#### 2. Adicionar opções de arranque do kernel
-
-É obrigatório adicionar as opções `quiet` e `splash` aos parâmetros de inicialização do seu gerenciador de boot.
-
-**Exemplo de configuração no rEFInd:**
-Abra o arquivo de configuração de parâmetros do rEFInd, que geralmente fica localizado em `/boot/refind_linux.conf`.
-
-Adicione `quiet splash` no final das opções de inicialização padrão. O arquivo editado deve ficar parecido com isto:
+**Outro bootloader (rEFInd, systemd-boot):** o instalador avisa, e você acrescenta `quiet splash` à linha de boot. No rEFInd, em `/boot/refind_linux.conf`:
 
 ```text
 "Boot with standard options"  "rw root=UUID=xxxx-xxxx-xxxx-xxxx quiet splash"
-"Boot to single-user mode"    "rw root=UUID=xxxx-xxxx-xxxx-xxxx single"
-"Boot with minimal options"   "ro root=UUID=xxxx-xxxx-xxxx-xxxx"
-```
-
-**Exemplo de configuração no GRUB:**
-
-Abra o arquivo de configuração do GRUB, que geralmente fica localizado em `/etc/default/grub`.
-
-Adicione `quiet splash` ao parâmetro `GRUB_CMDLINE_LINUX_DEFAULT`. O arquivo editado deve ficar parecido com isto:
-
-```text
-GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
-```
-
-Caso já existam outras opções configuradas, apenas acrescente `quiet splash` ao final:
-
-```text
-GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet splash"
-```
-
-Após salvar o arquivo, atualize a configuração do GRUB executando:
-
-```bash
-sudo update-grub
-```
-
-Em algumas distribuições (como Arch Linux), utilize:
-
-```bash
-sudo grub-mkconfig -o /boot/grub/grub.cfg
 ```
 
 ### Estilização do rEFInd

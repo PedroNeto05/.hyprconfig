@@ -113,15 +113,8 @@ EOF
     echo "Fish nao esta instalado."
   fi
 
-  if [ "$INSTALL_PLYMOUTH" = true ]; then
-    echo "Verificando temas disponiveis do Plymouth..."
-    if plymouth-set-default-theme -l | grep -q green; then
-      THEME=$(plymouth-set-default-theme -l | grep green | head -n1 | awk '{print $1}')
-      echo "Tema encontrado: $THEME"
-      sudo plymouth-set-default-theme -R "$THEME"
-    else
-      echo "Tema green-blocks nao encontrado."
-    fi
+  if [ "$INSTALL_PLYMOUTH" = true ] && command -v plymouth-set-default-theme &>/dev/null; then
+    configure_plymouth
   fi
 
   if [ "$INSTALL_GAMING" = true ]; then
@@ -195,4 +188,49 @@ EOF
   fi
 
   echo "Instalacao e configuracao concluidas com sucesso!"
+}
+
+# Plymouth: tema, hook no initramfs (sem ele a animacao so aparece no fim do
+# boot) e "quiet splash" no GRUB. Idempotente: rodar de novo nao duplica nada.
+# Em notebook hibrido a tela interna esta na iGPU, entao o Plymouth funciona
+# pelo KMS da Intel/AMD mesmo com NVIDIA.
+configure_plymouth() {
+  local theme
+  theme=$(plymouth-set-default-theme -l | grep -m1 green | awk '{print $1}')
+  if [ -n "$theme" ]; then
+    echo "Definindo o tema do Plymouth: $theme"
+    sudo plymouth-set-default-theme "$theme"
+  else
+    echo "Tema green-blocks nao encontrado; mantendo o tema padrao do Plymouth."
+  fi
+
+  local conf=/etc/mkinitcpio.conf
+  if [ -f "$conf" ] && ! grep -qE '^HOOKS=\(.*\bplymouth\b' "$conf"; then
+    echo "Adicionando o hook plymouth ao mkinitcpio (logo apos udev/systemd)..."
+    sudo sed -i -E '/^HOOKS=\(/ s/\b(udev|systemd)\b/& plymouth/' "$conf"
+    grep -qE '^HOOKS=\(.*\bplymouth\b' "$conf" ||
+      echo "Aviso: HOOKS sem udev/systemd; adicione 'plymouth' a mao em $conf."
+  fi
+  echo "Regenerando o initramfs..."
+  sudo mkinitcpio -P || echo "Aviso: falha ao regenerar o initramfs."
+
+  local grub=/etc/default/grub opt changed=false
+  if [ ! -f "$grub" ]; then
+    echo "Aviso: GRUB nao encontrado; adicione 'quiet splash' a linha de boot do seu bootloader (veja o README)."
+    return
+  fi
+  if ! grep -q '^GRUB_CMDLINE_LINUX_DEFAULT="' "$grub"; then
+    echo 'GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"' | sudo tee -a "$grub" >/dev/null
+    changed=true
+  fi
+  for opt in quiet splash; do
+    if ! grep -qE "^GRUB_CMDLINE_LINUX_DEFAULT=\"([^\"]* )?$opt( [^\"]*)?\"" "$grub"; then
+      echo "Adicionando '$opt' a linha de boot do GRUB..."
+      sudo sed -i -E "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $opt\"/; s/^(GRUB_CMDLINE_LINUX_DEFAULT=\") /\1/" "$grub"
+      changed=true
+    fi
+  done
+  if [ "$changed" = true ] && [ -d /boot/grub ]; then
+    sudo grub-mkconfig -o /boot/grub/grub.cfg
+  fi
 }
