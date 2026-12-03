@@ -20,13 +20,14 @@ Após clonar o repositório, execute o script de pré-instalação para preparar
 ./install.sh
 ```
 
-### Seleção de CPU e GPU
+### Detecção de CPU e GPU
 
-Por padrão, o `install.sh` **detecta automaticamente** o fabricante da CPU e da GPU e
-instala o microcode e os drivers corretos (AMD, Intel ou NVIDIA). A detecção funciona
-inclusive em máquinas mistas (ex.: CPU AMD + GPU NVIDIA).
+**Você não precisa escolher nada:** o `install.sh` detecta sozinho o fabricante da CPU e
+da(s) GPU(s) e instala o microcode e os drivers corretos (AMD, Intel ou NVIDIA). Funciona
+também em máquinas mistas (ex.: CPU AMD + GPU NVIDIA) e em notebook com duas GPUs
+(ex.: Intel + NVIDIA), que recebe os drivers das duas.
 
-Caso a detecção falhe ou você queira forçar manualmente, use as flags `--cpu` e `--gpu`:
+As flags `--cpu` e `--gpu` existem só para o caso raro de a detecção errar:
 
 ```bash
 ./install.sh --cpu amd --gpu nvidia
@@ -204,8 +205,7 @@ O que muda no modo gaming:
 > adicionado com sucesso (precisa de conexão durante a instalação).
 
 > O restante do ambiente (Hyprland, terminal, dev tools, navegador, Discord, áudio,
-> etc.) é o mesmo nos dois modos. A flag pode ser combinada com `--gpu`, por exemplo:
-> `./install.sh --gaming --gpu nvidia`.
+> etc.) é o mesmo nos dois modos. A GPU continua sendo detectada sozinha.
 
 ---
 
@@ -363,7 +363,16 @@ Escolha o tema e fonte no GTK settings (jetbrainsNerd Mono Bold 11)
 
 ### Estilização do QT
 
-instale o tema no Kvantum Manager esta localizado em ~/.theme
+Instale o tema no Kvantum Manager: em **Install/Update Theme**, selecione a pasta
+`~/.themes/Kvantum-Tokyo-Night/Kvantum-Tokyo-Night` (é uma pasta oculta: na janela de
+escolha, clique com o botão direito e marque **Show hidden files**, ou digite o caminho).
+Depois, em **Change/Delete Theme**, escolha `Kvantum-Tokyo-Night`. Pelo terminal:
+
+```bash
+mkdir -p ~/.config/Kvantum
+cp -r ~/.themes/Kvantum-Tokyo-Night/Kvantum-Tokyo-Night ~/.config/Kvantum/
+kvantummanager --set Kvantum-Tokyo-Night
+```
 
 Troque o tema para Kvantum em qt5 e qt6 settings e escolha a fonte (jetbrainsNerd Mono Bold 11)
 
@@ -371,13 +380,21 @@ Troque o tema para Kvantum em qt5 e qt6 settings e escolha a fonte (jetbrainsNer
 
 ## Configurações Manuais por Hardware
 
-Estas configurações dependem do hardware específico da máquina e **não são feitas
-automaticamente** pelos scripts (para não afetar máquinas com hardware diferente que
-usam este mesmo repositório). Aplique-as apenas na máquina correspondente.
+Os drivers já são escolhidos e instalados sozinhos (veja
+[Detecção de CPU e GPU](#detecção-de-cpu-e-gpu)). Esta seção só reúne ajustes **extras**
+de hardwares específicos; não há nada para escolher. Leia apenas a parte que
+corresponde à sua máquina e pule o resto:
+
+| Máquina | O que fazer aqui |
+| --- | --- |
+| Desktop só com NVIDIA | passos 1 e 2 de [Configuração da GPU NVIDIA](#configuração-da-gpu-nvidia-hyprland) |
+| Notebook Intel/AMD + NVIDIA (ex.: Acer Nitro) | nada: tudo automático, veja [GPU híbrida](#gpu-híbrida-notebook-com-intelamd--nvidia) só para entender |
+| Desktop com GPU AMD que vai usar overclock | [CoreCtrl](#overclock--undervolt-da-gpu-amd-corectrl) |
+| Dual boot com Windows usando Bluetooth | [Bluetooth em dual boot](#bluetooth-em-dual-boot-com-o-windows) |
 
 ### Configuração da GPU NVIDIA (Hyprland)
 
-Os pacotes da NVIDIA (veja [Seleção de CPU e GPU](#seleção-de-cpu-e-gpu)) são
+Os pacotes da NVIDIA (veja [Detecção de CPU e GPU](#detecção-de-cpu-e-gpu)) são
 instalados automaticamente quando uma GPU NVIDIA é detectada (ou ao usar
 `--gpu nvidia`), e os serviços `nvidia-suspend`/`nvidia-resume`/`nvidia-hibernate`
 são habilitados. As variáveis de ambiente do Hyprland também são automáticas (passo 3).
