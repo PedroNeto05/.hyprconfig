@@ -54,14 +54,22 @@ Notes:
   a missing package aborts the whole `yay` run. Exports `HAS_NVIDIA`.
 - Power modes: `modules/post/laptop/power-mode` → `/usr/local/bin/power-mode` (root helper,
   sudoers rule for the user, `power-mode-restore.service`, udev rule on `Mains` change). Maps
-  eco/balanced/performance/turbo onto `/sys/firmware/acpi/platform_profile` choices + CPU EPP and
-  lists only what the firmware offers. It **replaces power-profiles-daemon** (masked): PPD has 3
-  profiles and rewrites platform_profile, fighting `balanced-performance`. Waybar
-  `custom/power-profile` (`scripts/power-profile.sh`) opens a GtkBuilder menu
-  (`menus/power-mode.xml`, `menu-actions`) and hides itself without a battery. Acer
-  Nitro/Predator only: `enable_acer_gaming_profiles` writes `acer_wmi predator_v4=1` if (and only
-  if) platform_profile is missing and the option makes it appear (it would override a model's own
-  quirk otherwise). Test the helper against a fake sysfs by `sed`-replacing its paths.
+  eco/quiet/balanced/performance/turbo onto `/sys/firmware/acpi/platform_profile` + CPU EPP. The
+  kernel's `platform_profile_choices` is not trusted: acer-wmi with predator_v4 advertises all 5
+  without asking the firmware, but the Nitro 5 AN515-57 firmware accepts only quiet / balanced /
+  balanced-performance / performance (supported bitmap 0x33 — NitroSense Quiet/Default/Extreme/
+  Turbo). `power-mode probe` (on AC only — on battery the firmware refuses strong modes on purpose)
+  writes each advertised profile, keeps those that read back, and stores them in
+  `/var/lib/power-mode/supported`. It runs at install, and from `restore` on the first boot on AC or
+  after a kernel change. `restore`/`probe` also generate `/var/lib/power-mode/menu.xml`, the
+  Waybar `menu-file` (read once when the module is built, so it is generated at boot; a missing file
+  or a `menu-actions` id absent from it only logs a warning). It **replaces power-profiles-daemon**
+  (masked): PPD has 3 profiles and rewrites platform_profile. Waybar `custom/power-profile`
+  (`scripts/power-profile.sh`) hides itself without a battery. Acer Nitro/Predator only:
+  `enable_acer_gaming_profiles` writes `acer_wmi predator_v4=1` if (and only if) platform_profile
+  is missing and the option makes it appear (it would override a model's own quirk otherwise). Test
+  the helper against a fake sysfs by replacing its paths and overriding `write_profile` with a fake
+  firmware that rejects some values.
 - Hybrid GPU is handled at runtime in `hypr/environment.lua`: primary = `boot_vga` card; if it is
   not NVIDIA, `AQ_DRM_DEVICES` = primary plus every secondary card that has an external connector
   (HDMI/DP/DVI — on Acer Nitro 5 the HDMI is wired to the dGPU, and Hyprland only sees monitors of

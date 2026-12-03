@@ -120,11 +120,40 @@ há flag para isso — o mesmo repositório serve desktop e notebook.
 
 O módulo da waybar (ícone ao lado do brilho) abre um **menu** com os modos; rolar o
 mouse sobre ele ou `SUPER+SHIFT+P` alterna. Ele **só aparece em notebook** (com
-bateria) e com algum modo disponível. Quem aplica é o `/usr/local/bin/power-mode`
-(`modules/post/laptop/power-mode`), genérico para qualquer fabricante:
+bateria). Quem aplica é o `/usr/local/bin/power-mode` (`modules/post/laptop/power-mode`),
+genérico para qualquer fabricante: **cada notebook mostra os modos que o firmware
+dele tem**.
 
-| Modo | Perfil do firmware (`platform_profile`) | CPU (EPP) |
-| --- | --- | --- |
+| Modo | Perfil do firmware (`platform_profile`) | CPU (EPP) | No NitroSense |
+| --- | --- | --- | --- |
+| 󰌪 Econômico | `low-power` | `power` | Eco (só alguns Predator) |
+| 󰖔 Silencioso | `quiet` (ou `cool`) | `balance_power` | Quiet |
+| 󰾅 Equilibrado | `balanced` | `balance_performance` | Default |
+| 󰓅 Desempenho | `balanced-performance` | `balance_performance` | Extreme |
+| 󱐋 Turbo | `performance` | `performance` | Turbo |
+
+- **Como ele descobre os modos:** o kernel nem sempre diz a verdade. No Acer, o driver
+  anuncia os 5 perfis em todo Nitro/Predator, mas o firmware do Nitro 5 AN515-57 só
+  aceita 4 (sem Econômico). Então o `power-mode probe` testa cada perfil anunciado (o
+  firmware devolve erro no que não suporta) e guarda só os que funcionam. O menu da
+  waybar é gerado a partir disso (`/var/lib/power-mode/menu.xml`).
+- **O teste só roda na tomada:** na bateria alguns firmwares recusam de propósito os
+  modos fortes (no Nitro: Silencioso, Desempenho e Turbo). Ele roda na instalação e,
+  se ela foi na bateria, no primeiro boot na tomada (e de novo quando o kernel muda).
+  Para refazer: `sudo power-mode probe` (depois, reinicie a waybar).
+- **Na bateria:** escolher um modo que o firmware recusa mostra um aviso; ao ligar na
+  tomada, o modo escolhido é reaplicado sozinho (regra udev), e também no boot.
+- Sem `platform_profile`, sobram Econômico / Equilibrado / Turbo apenas pelo EPP.
+- Substitui o `power-profiles-daemon`, que é desativado e mascarado (ele só tem três
+  perfis e regravaria o `platform_profile`, brigando com o Desempenho).
+- **Acer Nitro / Predator:** o kernel só expõe os modos do NitroSense/PredatorSense nos
+  modelos da tabela dele. Nos demais (ex.: Nitro 5 AN515-56/57, modelo N20C1) o
+  instalador grava `options acer_wmi predator_v4=1` em
+  `/etc/modprobe.d/acer-wmi-gaming.conf` — **só** se os perfis não existirem e só se
+  a opção resolver. A tecla NitroSense também troca o modo (a waybar acompanha).
+  Conferir: `power-mode list` e `cat /var/lib/power-mode/supported`.
+
+--- | --- | --- |
 | 󰌪 Econômico | `low-power` (ou `quiet`/`cool`) | `power` |
 | 󰾅 Equilibrado | `balanced` | `balance_performance` |
 | 󰓅 Desempenho | `balanced-performance` | `balance_performance` |

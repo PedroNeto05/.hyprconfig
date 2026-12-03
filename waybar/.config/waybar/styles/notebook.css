@@ -30,13 +30,17 @@
   }
 }
 
-/* Modo de energia (power-mode): eco / balanced / performance / turbo. */
+/* Modo de energia (power-mode): eco / quiet / balanced / performance / turbo. */
 #custom-power-profile {
   color: #c6d0f5;
 }
 
 #custom-power-profile.eco {
   color: #a6d189;
+}
+
+#custom-power-profile.quiet {
+  color: #99d1db;
 }
 
 #custom-power-profile.performance {

@@ -3,13 +3,14 @@
 # Widget de modo de energia para a waybar (custom/power-profile).
 #
 #   status       -> imprime JSON para o modulo
-#   set <modo>   -> aplica eco|balanced|performance|turbo (itens do menu,
-#                   menus/power-mode.xml) e notifica
+#   set <modo>   -> aplica eco|quiet|balanced|performance|turbo (itens do menu
+#                   /var/lib/power-mode/menu.xml, gerado pelo power-mode com os
+#                   modos que este notebook tem) e notifica
 #   next / prev  -> troca para o proximo/anterior modo (SUPER+SHIFT+P, scroll)
 #
 # Quem faz o trabalho e o /usr/local/bin/power-mode (modules/post/laptop/),
 # instalado so em notebook: usa o platform_profile do firmware + EPP da CPU e
-# oferece Economico / Equilibrado / Desempenho / Turbo conforme o hardware.
+# oferece os modos que o firmware deste notebook realmente aceita.
 # A escrita precisa de root, liberada sem senha em /etc/sudoers.d/power-mode.
 #
 # O modulo so aparece em notebook (bateria presente) com o power-mode
@@ -29,25 +30,8 @@ ls -d /sys/class/power_supply/BAT* >/dev/null 2>&1 || hidden "${1:-status}"
 [ -x "$PM" ] || hidden "${1:-status}"
 [ -n "$("$PM" list 2>/dev/null)" ] || hidden "${1:-status}"
 
-icon_for() {
-  case "$1" in
-  eco) echo "󰌪" ;;
-  balanced) echo "󰾅" ;;
-  performance) echo "󰓅" ;;
-  turbo) echo "󱐋" ;;
-  *) echo "󰈐" ;;
-  esac
-}
-
-label_for() {
-  case "$1" in
-  eco) echo "Econômico" ;;
-  balanced) echo "Equilibrado" ;;
-  performance) echo "Desempenho" ;;
-  turbo) echo "Turbo" ;;
-  *) echo "$1" ;;
-  esac
-}
+icon_for() { "$PM" icon "$1"; }
+label_for() { "$PM" label "$1"; }
 
 case "${1:-status}" in
 status)
@@ -62,8 +46,8 @@ next | prev | set)
   ARGS=("$1")
   if [ "$1" = set ]; then
     case "${2:-}" in
-    eco | balanced | performance | turbo) ;;
-    *) echo "Uso: $0 set {eco|balanced|performance|turbo}" >&2; exit 1 ;;
+    eco | quiet | balanced | performance | turbo) ;;
+    *) echo "Uso: $0 set {eco|quiet|balanced|performance|turbo}" >&2; exit 1 ;;
     esac
     if ! "$PM" list | grep -qx "$2"; then
       notify-send -a "Energia" -i battery -t 3000 -h string:x-dunst-stack-tag:power-mode \

@@ -14,7 +14,9 @@
 # Acer Nitro/Predator: o acer-wmi so expoe os modos do NitroSense/PredatorSense
 # (platform_profile) nos modelos da tabela de quirks do kernel. Nos demais
 # (ex.: Nitro 5 AN515-56/57 no kernel 6.18) a opcao predator_v4=1 libera os
-# mesmos modos: Eco, Silencioso, Equilibrado, Desempenho e Turbo. A opcao so e
+# modos. Ela anuncia sempre os 5 (Eco, Silencioso, Equilibrado, Desempenho,
+# Turbo) sem perguntar ao firmware; o "power-mode probe" filtra os que o
+# firmware aceita (no AN515-57 o Eco fica de fora). A opcao so e
 # gravada se resolver; em modelo ja suportado ela nao e usada, porque
 # substituiria o quirk especifico do modelo pelo generico.
 enable_acer_gaming_profiles() {
@@ -53,7 +55,8 @@ EOF
   fi
 }
 
-# Modos de energia (Economico / Equilibrado / Desempenho / Turbo) para a waybar.
+# Modos de energia para a waybar: os que o firmware do notebook aceita (no
+# Acer Nitro 5: Silencioso / Equilibrado / Desempenho / Turbo, como no NitroSense).
 # Substitui o power-profiles-daemon: ele so tem 3 perfis e regrava o
 # platform_profile por conta propria, brigando com o modo Desempenho
 # (balanced-performance). Ver modules/post/laptop/power-mode.
@@ -108,6 +111,16 @@ EOF
   sudo udevadm control --reload || true
   sudo systemctl daemon-reload
   sudo systemctl enable power-mode-restore.service || true
+
+  # Testa quais perfis o firmware aceita de verdade (o kernel pode anunciar
+  # perfis que o firmware recusa, ex.: Eco no Acer Nitro 5) e gera o menu da
+  # waybar. So testa na tomada; na bateria o teste fica para o proximo boot na
+  # tomada (power-mode-restore.service).
+  echo "Testando os modos de energia do firmware..."
+  if ! sudo /usr/local/bin/power-mode probe; then
+    echo "Aviso: ligue o carregador e rode 'sudo power-mode probe' (ou reinicie na tomada)."
+  fi
+  sudo /usr/local/bin/power-mode restore || true
 
   local modes
   modes=$(/usr/local/bin/power-mode list | tr '\n' ' ')

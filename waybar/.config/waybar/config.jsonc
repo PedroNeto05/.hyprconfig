@@ -34,22 +34,27 @@
       "deactivated": "󰈉",
     },
   },
-  // Modo de energia (Economico/Equilibrado/Desempenho/Turbo, via
-  // /usr/local/bin/power-mode). So aparece em notebook: em desktop o script
-  // imprime texto vazio e o modulo some. O intervalo curto pega a troca feita
-  // pela tecla de modo do proprio notebook (ex.: tecla NitroSense da Acer).
+  // Modo de energia (via /usr/local/bin/power-mode): mostra os modos que o
+  // firmware deste notebook aceita (no Nitro 5: Silencioso, Equilibrado,
+  // Desempenho e Turbo). So aparece em notebook: em desktop o script imprime
+  // texto vazio e o modulo some. O intervalo curto pega a troca feita pela
+  // tecla de modo do proprio notebook (ex.: tecla NitroSense da Acer).
   "custom/power-profile": {
     "exec": "~/.config/waybar/scripts/power-profile.sh status",
     "return-type": "json",
     "interval": 5,
     "signal": 8,
-    // Clique abre um menu GTK (mesmo visual dos menus da bandeja).
+    // Clique abre um menu GTK (mesmo visual dos menus da bandeja). O arquivo e
+    // gerado pelo power-mode no boot com os modos DESTE notebook; a waybar o le
+    // uma vez, ao subir. Sem ele (desktop) so ha um aviso no log. Acoes de
+    // modos que nao estao no menu sao ignoradas.
     "menu": "on-click",
-    "menu-file": "~/.config/waybar/menus/power-mode.xml",
+    "menu-file": "/var/lib/power-mode/menu.xml",
     "menu-actions": {
       "turbo": "~/.config/waybar/scripts/power-profile.sh set turbo",
       "performance": "~/.config/waybar/scripts/power-profile.sh set performance",
       "balanced": "~/.config/waybar/scripts/power-profile.sh set balanced",
+      "quiet": "~/.config/waybar/scripts/power-profile.sh set quiet",
       "eco": "~/.config/waybar/scripts/power-profile.sh set eco",
     },
     "on-scroll-up": "~/.config/waybar/scripts/power-profile.sh next",

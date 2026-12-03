@@ -1,7 +1,8 @@
 #!/bin/bash
 #
-# power-mode: modos de energia do notebook (Economico / Equilibrado /
-# Desempenho / Turbo), generico para qualquer fabricante.
+# power-mode: modos de energia do notebook, genericos para qualquer fabricante.
+# Cada notebook mostra os modos que o firmware DELE tem (ex.: no Acer Nitro 5
+# AN515-57 sao os do NitroSense: Silencioso, Equilibrado, Desempenho e Turbo).
 #
 # Instalado em /usr/local/bin/power-mode por modules/post/03_laptop.sh.
 #
@@ -12,23 +13,32 @@
 #      dell-pc, amd-pmf etc.
 #   2. EPP da CPU (energy_performance_preference, intel_pstate/amd-pstate).
 #
-# Cada modo usa o primeiro perfil do firmware disponivel na lista dele:
-#   eco         -> low-power | quiet | cool       EPP power
-#   balanced    -> balanced                       EPP balance_performance
-#   performance -> balanced-performance           EPP balance_performance
-#   turbo       -> performance                    EPP performance
-# Modo sem perfil correspondente nao aparece. Sem platform_profile, sobram
-# eco / balanced / turbo so com o EPP.
+#   modo         perfil do firmware        EPP              NitroSense
+#   eco          low-power                 power            (Eco, Predator)
+#   quiet        quiet | cool              balance_power    Quiet
+#   balanced     balanced                  balance_perf.    Default
+#   performance  balanced-performance      balance_perf.    Extreme
+#   turbo        performance               performance      Turbo
+# Sem platform_profile sobram eco / balanced / turbo, so com o EPP.
+#
+# O kernel nem sempre conta a verdade: o acer-wmi anuncia os 5 perfis em todo
+# Nitro/Predator, mas o firmware do AN515-57 so aceita 4 (bitmap 0x33, sem Eco).
+# Por isso o "probe" testa cada perfil anunciado (escreve e le de volta; o
+# firmware devolve erro no que nao suporta) e guarda so os que funcionam. Ele
+# so roda NA TOMADA: na bateria alguns firmwares recusam de proposito os modos
+# fortes (Nitro: Quiet/Extreme/Turbo), o que nao quer dizer que faltem.
 #
 # Uso:
 #   power-mode list            modos disponiveis, um por linha
 #   power-mode get             modo atual
 #   power-mode set <modo>      aplica e guarda o modo (root)
 #   power-mode next|prev       proximo/anterior da lista (root)
+#   power-mode probe           testa os perfis do firmware (root, na tomada)
 #   power-mode restore         reaplica o modo guardado (boot e troca de AC)
 #
 # Leitura funciona sem root; escrita precisa de root (a waybar chama via
-# sudo -n, liberado por /etc/sudoers.d/power-mode).
+# sudo -n, liberado por /etc/sudoers.d/power-mode). O restore e o probe tambem
+# geram /var/lib/power-mode/menu.xml, o menu GTK do modulo da waybar.
 
 set -u
 
@@ -36,11 +46,15 @@ PP=/sys/firmware/acpi/platform_profile
 PP_CHOICES=/sys/firmware/acpi/platform_profile_choices
 STATE_DIR=/var/lib/power-mode
 STATE="$STATE_DIR/mode"
-MODES=(eco balanced performance turbo)
+SUPPORTED="$STATE_DIR/supported" # perfis aprovados pelo probe
+PROBED_KERNEL="$STATE_DIR/probed-kernel" # kernel em que o probe rodou
+MENU="$STATE_DIR/menu.xml"
+MODES=(eco quiet balanced performance turbo) # ordem do ciclo
 
 pp_candidates() {
   case "$1" in
-  eco) echo "low-power quiet cool" ;;
+  eco) echo "low-power" ;;
+  quiet) echo "quiet cool" ;;
   balanced) echo "balanced" ;;
   performance) echo "balanced-performance" ;;
   turbo) echo "performance" ;;
@@ -50,8 +64,29 @@ pp_candidates() {
 epp_for() {
   case "$1" in
   eco) echo "power" ;;
+  quiet) echo "balance_power" ;;
   balanced | performance) echo "balance_performance" ;;
   turbo) echo "performance" ;;
+  esac
+}
+
+label_for() {
+  case "$1" in
+  eco) echo "Econômico" ;;
+  quiet) echo "Silencioso" ;;
+  balanced) echo "Equilibrado" ;;
+  performance) echo "Desempenho" ;;
+  turbo) echo "Turbo" ;;
+  esac
+}
+
+icon_for() {
+  case "$1" in
+  eco) echo "󰌪" ;;
+  quiet) echo "󰖔" ;;
+  balanced) echo "󰾅" ;;
+  performance) echo "󰓅" ;;
+  turbo) echo "󱐋" ;;
   esac
 }
 
@@ -59,12 +94,29 @@ has_pp() { [ -r "$PP" ] && [ -r "$PP_CHOICES" ]; }
 
 has_epp() { [ -r /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference ]; }
 
-# Primeiro perfil do firmware que atende o modo, ou vazio.
+on_ac() {
+  local ps
+  for ps in /sys/class/power_supply/*; do
+    [ "$(cat "$ps/type" 2>/dev/null)" = Mains ] && [ "$(cat "$ps/online" 2>/dev/null)" = 1 ] && return 0
+  done
+  return 1
+}
+
+# Perfis utilizaveis: os aprovados pelo probe ou, sem probe, os anunciados.
+usable_profiles() {
+  if [ -s "$SUPPORTED" ]; then
+    cat "$SUPPORTED"
+  else
+    cat "$PP_CHOICES" 2>/dev/null
+  fi
+}
+
+# Primeiro perfil utilizavel que atende o modo, ou vazio.
 pp_for() {
-  local want choices
-  choices=" $(cat "$PP_CHOICES" 2>/dev/null) "
+  local want usable
+  usable=" $(usable_profiles | tr '\n' ' ') "
   for want in $(pp_candidates "$1"); do
-    [[ "$choices" == *" $want "* ]] && { echo "$want"; return; }
+    [[ "$usable" == *" $want "* ]] && { echo "$want"; return; }
   done
 }
 
@@ -86,7 +138,8 @@ get_mode() {
   if has_pp; then
     cur=$(cat "$PP" 2>/dev/null)
     case "$cur" in
-    low-power | quiet | cool) echo eco; return ;;
+    low-power) echo eco; return ;;
+    quiet | cool) echo quiet; return ;;
     balanced) echo balanced; return ;;
     balanced-performance) echo performance; return ;;
     performance) echo turbo; return ;;
@@ -110,21 +163,24 @@ set_epp() {
   done
 }
 
-# Aplica o modo. Retorna 1 se o firmware recusou (ex.: Turbo so na tomada).
+# Escreve um perfil e confere lendo de volta (o firmware recusa com erro).
+write_profile() {
+  { echo "$1" >"$PP"; } 2>/dev/null && [ "$(cat "$PP" 2>/dev/null)" = "$1" ]
+}
+
+# Aplica o modo. Retorna 1 se o firmware recusou (ex.: Turbo na bateria).
 apply_mode() {
   local mode="$1" want
   if has_pp; then
-    local ok=false
-    for want in $(pp_candidates "$mode"); do
-      [[ " $(cat "$PP_CHOICES") " == *" $want "* ]] || continue
-      if { echo "$want" >"$PP"; } 2>/dev/null && [ "$(cat "$PP")" = "$want" ]; then
-        ok=true
-        break
-      fi
-    done
-    $ok || return 1
+    want=$(pp_for "$mode")
+    [ -n "$want" ] && write_profile "$want" || return 1
   fi
   set_epp "$(epp_for "$mode")"
+  # Dynamic Boost da NVIDIA recalcula os limites ao reiniciar; sem isso ele
+  # pode ficar com os da troca anterior.
+  systemctl -q is-active nvidia-powerd.service 2>/dev/null &&
+    systemctl --no-block try-restart nvidia-powerd.service 2>/dev/null
+  return 0
 }
 
 need_root() {
@@ -136,6 +192,53 @@ save_mode() {
   echo "$1" >"$STATE"
 }
 
+# Menu GTK do modulo da waybar (menu-file), do modo mais forte ao mais fraco.
+# A waybar le este arquivo uma vez, ao subir.
+write_menu() {
+  local m tmp list
+  mkdir -p "$STATE_DIR"
+  mapfile -t list < <(list_modes)
+  tmp=$(mktemp "$STATE_DIR/.menu.XXXXXX")
+  {
+    echo '<?xml version="1.0" encoding="UTF-8"?>'
+    echo '<!-- Gerado por /usr/local/bin/power-mode. Nao edite. -->'
+    echo '<interface>'
+    echo '  <object class="GtkMenu" id="menu">'
+    echo '    <child><object class="GtkMenuItem" id="title"><property name="label">Modo de energia</property><property name="sensitive">false</property></object></child>'
+    echo '    <child><object class="GtkSeparatorMenuItem" id="sep"/></child>'
+    for ((m = ${#list[@]} - 1; m >= 0; m--)); do
+      printf '    <child><object class="GtkMenuItem" id="%s"><property name="label">%s   %s</property></object></child>\n' \
+        "${list[$m]}" "$(icon_for "${list[$m]}")" "$(label_for "${list[$m]}")"
+    done
+    echo '  </object>'
+    echo '</interface>'
+  } >"$tmp"
+  chmod 644 "$tmp"
+  mv -f "$tmp" "$MENU"
+}
+
+cmd_probe() {
+  local orig p ok=()
+  need_root
+  has_pp || { echo "power-mode: sem platform_profile; nada a testar"; write_menu; return 0; }
+  if ! on_ac; then
+    echo "power-mode: ligue na tomada para testar os perfis (na bateria o firmware recusa alguns de proposito)" >&2
+    return 1
+  fi
+  orig=$(cat "$PP")
+  for p in $(cat "$PP_CHOICES"); do
+    write_profile "$p" && ok+=("$p")
+  done
+  write_profile "$orig" || true
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "${ok[@]}" >"$SUPPORTED"
+  uname -r >"$PROBED_KERNEL"
+  echo "Perfis anunciados: $(cat "$PP_CHOICES")"
+  echo "Perfis que o firmware aceita: ${ok[*]:-nenhum}"
+  echo "Modos: $(list_modes | while read -r m; do printf '%s ' "$(label_for "$m")"; done)"
+  write_menu
+}
+
 cmd_set() {
   local mode="$1"
   need_root
@@ -143,7 +246,7 @@ cmd_set() {
   if apply_mode "$mode"; then
     save_mode "$mode"
   else
-    echo "power-mode: o firmware recusou o modo $mode (alguns notebooks so liberam os modos fortes na tomada)" >&2
+    echo "power-mode: o firmware recusou o modo $(label_for "$mode") (alguns notebooks so liberam os modos fortes na tomada)" >&2
     exit 3
   fi
 }
@@ -174,8 +277,6 @@ cmd_step() { # +1 = proximo, -1 = anterior
 cmd_restore() {
   local mode i
   need_root
-  [ -r "$STATE" ] || exit 0
-  mode=$(cat "$STATE")
   # No boot o driver do fabricante (acer-wmi, thinkpad_acpi...) pode subir
   # depois deste servico: espera ate 10 s pelo platform_profile. Notebook sem
   # ele so perde esses segundos, num servico que nao segura o boot.
@@ -183,6 +284,13 @@ cmd_restore() {
     has_pp && break
     sleep 0.5
   done
+  # Primeiro boot na tomada, ou kernel novo (o driver pode mudar a lista): testa.
+  if has_pp && on_ac && { [ ! -s "$SUPPORTED" ] || [ "$(cat "$PROBED_KERNEL" 2>/dev/null)" != "$(uname -r)" ]; }; then
+    cmd_probe >/dev/null 2>&1 || true
+  fi
+  write_menu
+  [ -r "$STATE" ] || exit 0
+  mode=$(cat "$STATE")
   valid_mode "$mode" || exit 0
   # Firmware que recusa o modo na bateria (ex.: Turbo) fica no que escolheu;
   # ao voltar para a tomada o udev chama restore de novo.
@@ -192,15 +300,18 @@ cmd_restore() {
 case "${1:-}" in
 list) list_modes ;;
 get) get_mode ;;
+label) label_for "${2:-}" ;;
+icon) icon_for "${2:-}" ;;
 set)
   [ -n "${2:-}" ] || { echo "Uso: power-mode set <modo>" >&2; exit 1; }
   cmd_set "$2"
   ;;
 next) need_root; cmd_step 1 ;;
 prev) need_root; cmd_step -1 ;;
+probe) cmd_probe ;;
 restore) cmd_restore ;;
 *)
-  echo "Uso: power-mode {list|get|set <modo>|next|prev|restore}" >&2
+  echo "Uso: power-mode {list|get|set <modo>|next|prev|probe|restore}" >&2
   exit 1
   ;;
 esac
