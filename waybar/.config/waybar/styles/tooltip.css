@@ -1,12 +1,17 @@
 /* Tooltip da barra (Tokyo Night).
-   O "* { padding: 0 }" do globals.css zera o padding de tudo, inclusive do
-   label dentro do tooltip; por isso o espacamento vai no label, nao no no
-   "tooltip" (o GTK3 ignora padding na janela do tooltip). */
-tooltip {
-  background-color: #1a1b26;
-  border: 1px solid rgba(153, 209, 219, 0.2);
-  border-radius: 8px;
+   O visual (fundo, borda, cantos, padding) fica no LABEL, e a janela do
+   tooltip e transparente: quando um tooltip chega com texto vazio (ex.: o
+   botao do workspace atualizando), o GTK esconde o label mas mostra a janela
+   mesmo assim. Com o estilo na janela, sobrava uma "bolinha" vazia na tela.
+   O padding tambem precisa ir no label: o "* { padding: 0 }" do globals.css
+   zera tudo e o GTK3 ignora padding no no "tooltip". */
+tooltip,
+tooltip.background,
+tooltip decoration {
+  background-color: transparent;
+  border: none;
   box-shadow: none;
+  padding: 0;
 }
 
 tooltip > box,
@@ -16,6 +21,9 @@ tooltip box {
 }
 
 tooltip label {
+  background-color: #1a1b26;
+  border: 1px solid rgba(153, 209, 219, 0.2);
+  border-radius: 8px;
   color: #c6d0f5;
   font-family: 'JetBrainsMono Nerd Font', sans-serif;
   font-size: 12px;
