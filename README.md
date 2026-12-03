@@ -442,17 +442,32 @@ Detectado sozinho pelo `environment.lua` ao iniciar o Hyprland:
   (economiza vários watts na bateria) e só acorda para quem pedir.
 - Para rodar um app ou jogo na NVIDIA: `prime-run <app>`. Na Steam, nas opções de
   inicialização do jogo: `prime-run %command%`.
-- Em muitos notebooks gamer (ex.: Acer Nitro 5) a **HDMI sai da NVIDIA**. Se houver
-  monitor ligado nela **no login**, o Hyprland passa a usar as duas GPUs
-  (`AQ_DRM_DEVICES`). Um monitor plugado na HDMI **depois** do login só aparece no
-  próximo login: é a troca por deixar a NVIDIA dormir no uso normal.
+- Em muitos notebooks gamer a **HDMI sai direto da NVIDIA** (é o caso do Acer Nitro 5:
+  painel interno na Intel, HDMI na RTX). O Hyprland só enxerga monitor de uma placa que
+  esteja no `AQ_DRM_DEVICES`, então toda GPU secundária com saída externa entra na
+  lista, depois da iGPU. Resultado: **plugar e desplugar o monitor funciona a qualquer
+  hora**, sem configurar nada. A Intel continua renderizando a área de trabalho; a RTX
+  só faz a saída da HDMI (jogos com `prime-run` renderizam na RTX).
+- Saídas ligadas na Intel (ex.: USB-C com DisplayPort, quando o modelo tem) funcionam
+  sempre, sem envolver a NVIDIA.
+- **Bateria:** com a HDMI na lista o Hyprland mantém a placa aberta. Normalmente a NVIDIA
+  dorme mesmo assim, mas há relatos de ela ficar acordada (sobretudo depois de desplugar
+  um monitor, bug do driver que só sai com reboot). Para conferir:
+
+  ```bash
+  cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status   # suspended = dormindo
+  ```
+
+  Se ficar `active` sem monitor e sem jogo aberto, e você preferir bateria a
+  plug-and-play, crie o arquivo `~/.config/hypr/igpu-only` e faça logout/login: a
+  NVIDIA só entra se já houver monitor ligado nela no login (monitor plugado depois só
+  aparece no próximo login). Apague o arquivo para voltar ao padrão.
 - O ditado por voz carrega o modelo na GPU só durante a transcrição
   (`VOXTYPE_GPU_ISOLATION`), para não segurar a dGPU acordada.
 - Em notebook com NVIDIA RTX 30 ou mais nova, o `nvidia-powerd` (Dynamic Boost) é
   habilitado.
 
-Conferir se a NVIDIA está dormindo: `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status`
-(`suspended`; o endereço PCI pode variar, veja `lspci | grep -i nvidia`).
+O endereço PCI `0000:01:00.0` pode variar; veja com `lspci -D | grep -i nvidia`.
 
 ### Overclock / Undervolt da GPU AMD (CoreCtrl)
 

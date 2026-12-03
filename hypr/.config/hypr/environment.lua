@@ -32,10 +32,14 @@ hl.env("GTK_APPEARANCE_PREFERENCE", "dark")
 --
 --  * So NVIDIA (desktop): variaveis que a NVIDIA precisa no Wayland.
 --  * Hibrida (iGPU + dGPU, notebook gamer): a sessao roda na iGPU que liga o
---    painel (boot_vga=1) e a dGPU so entra no AQ_DRM_DEVICES se ja houver monitor
---    ligado nela no login (em muitos notebooks a HDMI sai da dGPU). Fora isso o
---    Hyprland nem abre a dGPU, entao ela dorme (RTD3) e a bateria rende. Monitor
---    plugado na dGPU depois do login so aparece no proximo login.
+--    painel (boot_vga=1). Em muitos notebooks (ex.: Acer Nitro 5) a HDMI sai
+--    direto da dGPU; o Hyprland so enxerga monitor de uma placa que esteja no
+--    AQ_DRM_DEVICES. Entao toda placa secundaria com saida externa (HDMI/DP/DVI)
+--    entra na lista, depois da iGPU: plugar o monitor funciona a qualquer hora.
+--    A iGPU continua renderizando; a dGPU so faz a saida da HDMI.
+--    Preferir bateria a plug-and-play: crie ~/.config/hypr/igpu-only e a dGPU
+--    so entra se ja houver monitor ligado nela no login (sem monitor o
+--    Hyprland nem abre a placa e ela dorme com certeza).
 --    Apps escolhidos rodam na dGPU com `prime-run <app>` (pacote nvidia-prime).
 --  * Placa unica AMD/Intel: nada a fazer.
 --
@@ -69,18 +73,29 @@ local function drm_cards()
     return cards
 end
 
-local function has_connected_output(card)
+-- Conectores externos da placa (HDMI, DP, DVI, VGA; nao eDP/LVDS/DSI).
+-- only_connected = so os que tem monitor ligado agora.
+local function has_external_output(card, only_connected)
     local p = io.popen("ls -1 /sys/class/drm/ 2>/dev/null")
     if not p then return false end
     local found = false
     for name in p:lines() do
-        if name:find("^" .. card.sys .. "%-")
-            and read_line("/sys/class/drm/" .. name .. "/status") == "connected" then
+        local conn = name:match("^" .. card.sys .. "%-(.+)$")
+        if conn and not conn:match("^eDP") and not conn:match("^LVDS") and not conn:match("^DSI")
+            and not conn:match("^Writeback")
+            and (not only_connected
+                 or read_line("/sys/class/drm/" .. name .. "/status") == "connected") then
             found = true
         end
     end
     p:close()
     return found
+end
+
+local function file_exists(path)
+    local f = io.open(path, "r")
+    if f then f:close() return true end
+    return false
 end
 
 local function nvidia_env()
@@ -110,9 +125,10 @@ if os.getenv("AQ_DRM_DEVICES") == nil then
             -- Painel ligado na NVIDIA (MUX em modo dGPU): ela e a GPU principal.
             nvidia_env()
         else
+            local igpu_only = file_exists((os.getenv("HOME") or "") .. "/.config/hypr/igpu-only")
             local devs = { primary.dev }
             for _, c in ipairs(cards) do
-                if c ~= primary and has_connected_output(c) then
+                if c ~= primary and has_external_output(c, igpu_only) then
                     table.insert(devs, c.dev)
                 end
             end

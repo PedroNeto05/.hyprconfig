@@ -61,8 +61,10 @@ Notes:
   if) platform_profile is missing and the option makes it appear (it would override a model's own
   quirk otherwise). Test the helper against a fake sysfs by `sed`-replacing its paths.
 - Hybrid GPU is handled at runtime in `hypr/environment.lua`: primary = `boot_vga` card; if it is
-  not NVIDIA, `AQ_DRM_DEVICES` = primary plus any secondary card with a connected output at login
-  (so the dGPU can runtime-suspend), and `VOXTYPE_GPU_ISOLATION=true`. NVIDIA env vars are set only
+  not NVIDIA, `AQ_DRM_DEVICES` = primary plus every secondary card that has an external connector
+  (HDMI/DP/DVI — on Acer Nitro 5 the HDMI is wired to the dGPU, and Hyprland only sees monitors of
+  listed cards, so this makes hotplug work), and `VOXTYPE_GPU_ISOLATION=true`. Opt-out for battery:
+  `~/.config/hypr/igpu-only` → dGPU only if a monitor is already connected on it at login. NVIDIA env vars are set only
   when NVIDIA is primary. Skipped when `AQ_DRM_DEVICES` is already set (reloads). Hyprland parses
   the config before creating the Aquamarine backend, so env set there applies.
 - `02_daemons.sh` enables every `*.service`/`*.timer` in `~/.config/systemd/user` (so the daemon
