@@ -31,6 +31,30 @@ EOF
     sudo systemctl enable --now earlyoom.service || true
   fi
 
+  # Swap comprimida na RAM. O archinstall costuma criar; se a maquina estiver
+  # sem nenhum swap (comum com pouca RAM, ex. 8 GB) o earlyoom mata apps cedo.
+  if [ -z "$(swapon --noheadings 2>/dev/null)" ] && [ ! -f /etc/systemd/zram-generator.conf ]; then
+    echo "Sem swap: configurando zram (metade da RAM, zstd)..."
+    yay -S --needed --noconfirm zram-generator || true
+    sudo tee /etc/systemd/zram-generator.conf >/dev/null <<'EOF'
+# Gerado por modules/post/01_system_config.sh (dotfiles).
+[zram0]
+zram-size = ram / 2
+compression-algorithm = zstd
+EOF
+    sudo systemctl daemon-reload
+    sudo systemctl start systemd-zram-setup@zram0.service || true
+  fi
+
+  # NVIDIA: guarda a VRAM na suspensao/hibernacao (sem isso a sessao pode
+  # voltar corrompida ou travar). Valido em desktop e notebook.
+  if [ "$HAS_NVIDIA" = true ]; then
+    echo "Habilitando servicos de suspensao da NVIDIA..."
+    for svc in nvidia-suspend nvidia-hibernate nvidia-resume; do
+      systemctl cat "$svc.service" &>/dev/null && sudo systemctl enable "$svc.service" || true
+    done
+  fi
+
   if pacman -Qq corectrl &>/dev/null; then
     echo "Configurando regra polkit do CoreCtrl (aplicar perfis sem senha)..."
     sudo tee /etc/polkit-1/rules.d/90-corectrl.rules >/dev/null <<'EOF'

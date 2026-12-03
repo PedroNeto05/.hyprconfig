@@ -67,8 +67,10 @@ PKG_GAMING=(
 
 # Notebook - instalados apenas quando detect_is_laptop() e verdadeiro.
 # Extras condicionais (thermald, switcheroo-control) entram em collect_laptop_packages.
+# Sem power-profiles-daemon: os modos de energia sao do power-mode
+# (modules/post/laptop/power-mode), que oferece 4 modos e nao briga com ele.
 PKG_LAPTOP=(
-  power-profiles-daemon upower powertop acpi
+  upower powertop acpi
   iio-sensor-proxy
   brightnessctl
   socat # usado pelo monitor-guard.sh para ler o socket de eventos do Hyprland

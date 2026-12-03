@@ -46,7 +46,7 @@ close)
   fi
   ;;
 open)
-  hyprctl eval "hl.monitor({ output = \"${PANEL}\", mode = \"preferred\", position = \"auto\", scale = 1 })"
+  hyprctl eval "hl.monitor({ output = \"${PANEL}\", mode = \"preferred\", position = \"auto\", scale = \"auto\" })"
   ;;
 *)
   echo "Uso: $0 {close|open}" >&2

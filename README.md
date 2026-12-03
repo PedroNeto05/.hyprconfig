@@ -40,8 +40,18 @@ Caso a detecção falhe ou você queira forçar manualmente, use as flags `--cpu
 > As flags podem ser combinadas com as demais (`--plymouth`, `--gaming`). Rode
 > `./install.sh --help` para ver todas as opções.
 
-Se a GPU detectada (ou forçada) for **NVIDIA**, são necessários alguns passos manuais
-adicionais para o Hyprland — veja [Configuração da GPU NVIDIA](#configuração-da-gpu-nvidia-hyprland).
+A detecção lê os IDs PCI das placas de vídeo direto do `/sys` (não depende do texto do
+`lspci`). Para **NVIDIA**, o driver é escolhido pela geração da placa:
+
+| Placa | Pacote |
+| --- | --- |
+| Turing em diante (GTX 16xx, RTX 20xx/30xx/40xx/50xx) | `nvidia-open-dkms` (repositório oficial) |
+| Maxwell / Pascal / Volta (GTX 9xx/10xx, MX1xx–3xx) | `nvidia-580xx-dkms` (AUR) — o driver 590+ não suporta mais |
+
+> O antigo `nvidia-dkms` não existe mais no Arch; tê-lo na lista abortava a instalação inteira.
+
+Com **NVIDIA**, veja também [Configuração da GPU NVIDIA](#configuração-da-gpu-nvidia-hyprland)
+e, em notebook com duas GPUs, [GPU híbrida](#gpu-híbrida-notebook-com-intelamd--nvidia).
 
 ### Detecção de notebook
 
@@ -53,13 +63,14 @@ há flag para isso — o mesmo repositório serve desktop e notebook.
 
 | Pacote | Para quê |
 | --- | --- |
-| `power-profiles-daemon` | perfis Economia / Equilibrado / Desempenho (widget na waybar, `SUPER+SHIFT+P`) |
+| `power-mode` (script do repo) | modos Econômico / Equilibrado / Desempenho / Turbo (menu na waybar, `SUPER+SHIFT+P`) — ver [Modos de energia](#modos-de-energia) |
 | `brightnessctl` | brilho da tela e do teclado (também instalado em desktop, pois o keybind existe sempre) |
 | `upower` | leitura de bateria e desligamento automático em carga crítica |
 | `powertop`, `acpi` | diagnóstico de consumo |
 | `iio-sensor-proxy` | acelerômetro / sensor de luz (2-em-1 e conversíveis) |
 | `thermald` | apenas em CPU **Intel** — gerenciamento térmico |
 | `switcheroo-control` | apenas em **GPU híbrida** (iGPU + dGPU) |
+| `nvidia-prime` | apenas em **GPU híbrida com NVIDIA** — `prime-run <app>` abre o app na dGPU |
 
 **Em notebook são omitidos:**
 
@@ -96,11 +107,42 @@ há flag para isso — o mesmo repositório serve desktop e notebook.
   bloqueia em 5 min, desliga a tela em 5,5 min e suspende em 30 min.
 - **Touchpad:** `disable_while_typing`, `clickfinger_behavior` (1/2/3 dedos = botão
   esquerdo/direito/meio), tap-to-click e drag lock.
+- **Teclado interno ABNT2:** o teclado do notebook (`at-translated-set-2-keyboard`, nome
+  padrão em quase todo notebook) usa `br` ABNT2; teclados externos continuam `us-intl`
+  (`hypr/.config/hypr/input.lua`).
 - **Teclas de hardware:** brilho do teclado (`XF86KbdBrightness*`), modo avião
   (`XF86RFKill`) e suspender (`XF86Sleep`).
 
 > As regras de notebook ficam em `hypr/.config/hypr/laptop.lua`, carregado sempre.
 > Em desktop nada ali casa com um dispositivo real, então é inofensivo.
+
+#### Modos de energia
+
+O módulo da waybar (ícone ao lado do brilho) abre um **menu** com os modos; rolar o
+mouse sobre ele ou `SUPER+SHIFT+P` alterna. Ele **só aparece em notebook** (com
+bateria) e com algum modo disponível. Quem aplica é o `/usr/local/bin/power-mode`
+(`modules/post/laptop/power-mode`), genérico para qualquer fabricante:
+
+| Modo | Perfil do firmware (`platform_profile`) | CPU (EPP) |
+| --- | --- | --- |
+| 󰌪 Econômico | `low-power` (ou `quiet`/`cool`) | `power` |
+| 󰾅 Equilibrado | `balanced` | `balance_performance` |
+| 󰓅 Desempenho | `balanced-performance` | `balance_performance` |
+| 󱐋 Turbo | `performance` | `performance` |
+
+- Só aparecem os modos que o firmware oferece (ex.: ThinkPads não têm Desempenho).
+  Sem `platform_profile`, sobram Econômico / Equilibrado / Turbo apenas pelo EPP.
+- O modo escolhido é reaplicado no boot (`power-mode-restore.service`) e ao ligar ou
+  desligar da tomada (regra udev). Alguns firmwares recusam Turbo na bateria: o
+  widget avisa e, ao voltar para a tomada, o Turbo é reaplicado.
+- Substitui o `power-profiles-daemon`, que é desativado e mascarado (ele só tem três
+  perfis e regravaria o `platform_profile`, brigando com o Desempenho).
+- **Acer Nitro / Predator:** o kernel só expõe os modos do NitroSense/PredatorSense nos
+  modelos da tabela dele. Nos demais (ex.: Nitro 5 AN515-56/57, modelo N20C1) o
+  instalador grava `options acer_wmi predator_v4=1` em
+  `/etc/modprobe.d/acer-wmi-gaming.conf` — **só** se os perfis não existirem e só se
+  a opção resolver. A tecla NitroSense também troca o modo (a waybar acompanha).
+  Conferir: `cat /sys/firmware/acpi/platform_profile_choices`.
 
 ---
 
@@ -351,9 +393,15 @@ usam este mesmo repositório). Aplique-as apenas na máquina correspondente.
 
 ### Configuração da GPU NVIDIA (Hyprland)
 
-Os pacotes da NVIDIA (`nvidia-dkms`, `nvidia-utils`, `lib32-nvidia-utils`,
-`nvidia-settings`, `egl-wayland`) já são instalados automaticamente quando uma GPU
-NVIDIA é detectada (ou ao usar `--gpu nvidia`). Após a instalação, faça o seguinte:
+Os pacotes da NVIDIA (veja [Seleção de CPU e GPU](#seleção-de-cpu-e-gpu)) são
+instalados automaticamente quando uma GPU NVIDIA é detectada (ou ao usar
+`--gpu nvidia`), e os serviços `nvidia-suspend`/`nvidia-resume`/`nvidia-hibernate`
+são habilitados. As variáveis de ambiente do Hyprland também são automáticas (passo 3).
+
+> **Notebook com GPU híbrida:** pule os passos 1 e 2. A sessão roda na iGPU e a
+> NVIDIA não precisa subir cedo no boot — veja [GPU híbrida](#gpu-híbrida-notebook-com-intelamd--nvidia).
+
+Em **desktop** só com NVIDIA, faça o seguinte:
 
 #### 1. Carregar os módulos da NVIDIA no initramfs
 
@@ -378,23 +426,33 @@ Os drivers recentes já habilitam o modeset por padrão. Para garantir, crie o a
 options nvidia_drm modeset=1
 ```
 
-#### 3. Variáveis de ambiente do Hyprland
+#### 3. Variáveis de ambiente do Hyprland (automático)
 
-Adicione as variáveis abaixo ao `~/.config/hypr/environment.lua` **apenas nesta
-máquina**:
-
-```lua
-hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("NVD_BACKEND", "direct")
-```
-
-> ⚠️ O `environment.lua` é compartilhado via stow/git. Não comite essas linhas no
-> ramo usado por máquinas que **não** são NVIDIA, ou mantenha-as em um ramo específico
-> da máquina de gaming, para não quebrar as máquinas AMD/Intel.
-
-Reinicie a sessão do Hyprland após aplicar. Mais detalhes na
+O `environment.lua` detecta as GPUs ao iniciar o Hyprland. Quando a NVIDIA é a GPU
+principal (desktop só NVIDIA, ou notebook com MUX em modo dGPU), ele define
+`LIBVA_DRIVER_NAME=nvidia`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` e `NVD_BACKEND=direct`.
+Nas outras máquinas nada disso é definido, então o mesmo arquivo serve para todas. Mais detalhes na
 [wiki do Hyprland sobre NVIDIA](https://wiki.hypr.land/Nvidia/).
+
+### GPU híbrida (notebook com Intel/AMD + NVIDIA)
+
+Detectado sozinho pelo `environment.lua` ao iniciar o Hyprland:
+
+- A sessão roda na **iGPU**, a que liga o painel do notebook. A NVIDIA fica dormindo
+  (economiza vários watts na bateria) e só acorda para quem pedir.
+- Para rodar um app ou jogo na NVIDIA: `prime-run <app>`. Na Steam, nas opções de
+  inicialização do jogo: `prime-run %command%`.
+- Em muitos notebooks gamer (ex.: Acer Nitro 5) a **HDMI sai da NVIDIA**. Se houver
+  monitor ligado nela **no login**, o Hyprland passa a usar as duas GPUs
+  (`AQ_DRM_DEVICES`). Um monitor plugado na HDMI **depois** do login só aparece no
+  próximo login: é a troca por deixar a NVIDIA dormir no uso normal.
+- O ditado por voz carrega o modelo na GPU só durante a transcrição
+  (`VOXTYPE_GPU_ISOLATION`), para não segurar a dGPU acordada.
+- Em notebook com NVIDIA RTX 30 ou mais nova, o `nvidia-powerd` (Dynamic Boost) é
+  habilitado.
+
+Conferir se a NVIDIA está dormindo: `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status`
+(`suspended`; o endereço PCI pode variar, veja `lspci | grep -i nvidia`).
 
 ### Overclock / Undervolt da GPU AMD (CoreCtrl)
 

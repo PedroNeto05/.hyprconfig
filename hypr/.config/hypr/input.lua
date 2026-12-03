@@ -40,3 +40,15 @@ hl.device({
     output      = "current",
     left_handed = true,
 })
+
+-- Teclado interno de notebook: e sempre o "AT Translated Set 2" (controlador
+-- PS/2 do EC), entao a regra vale para qualquer notebook e nao casa com nada no
+-- desktop. Os notebooks daqui sao ABNT2 (tem Ç); teclados externos seguem no
+-- us-intl acima. kb_variant vazio e obrigatorio: sem ele o "intl" global seria
+-- herdado e o layout br(intl) nao existe.
+hl.device({
+    name       = "at-translated-set-2-keyboard",
+    kb_layout  = "br",
+    kb_variant = "",
+    kb_model   = "abnt2",
+})

@@ -23,6 +23,18 @@ detect_cpu_vendor() {
   esac
 }
 
+# GPUs PCI (classe 0x03xxxx), uma por linha, como "vendor:device" em hex
+# (ex.: "0x10de:0x25a2"). Le direto do sysfs: nao depende do lspci nem do texto
+# dele (o antigo grep por "ati" casava com "Corporation" e via AMD em toda
+# maquina Intel/NVIDIA).
+gpu_pci_ids() {
+  local d
+  for d in /sys/bus/pci/devices/*; do
+    [[ "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] || continue
+    echo "$(cat "$d/vendor"):$(cat "$d/device")"
+  done
+}
+
 # Detecta os fabricantes de GPU presentes (pode haver mais de um, ex: iGPU
 # Intel + dGPU NVIDIA). Retorna lista separada por espaco: ex "amd nvidia".
 detect_gpu_vendors() {
@@ -31,19 +43,28 @@ detect_gpu_vendors() {
     return
   fi
 
-  if ! command -v lspci &>/dev/null; then
-    echo "Aviso: lspci (pciutils) nao encontrado; nao foi possivel detectar a GPU." >&2
-    return
-  fi
+  local id gpus=()
+  while read -r id; do
+    case "${id%%:*}" in
+    0x10de) gpus+=(nvidia) ;;
+    0x1002) gpus+=(amd) ;;
+    0x8086) gpus+=(intel) ;;
+    esac
+  done < <(gpu_pci_ids)
 
-  local lspci_out gpus=""
-  lspci_out=$(lspci 2>/dev/null | grep -iE 'vga|3d|display')
+  printf '%s\n' "${gpus[@]}" | sort -u | xargs
+}
 
-  echo "$lspci_out" | grep -iqE 'nvidia' && gpus="$gpus nvidia"
-  echo "$lspci_out" | grep -iqE 'amd|ati|radeon' && gpus="$gpus amd"
-  echo "$lspci_out" | grep -iqE 'intel' && gpus="$gpus intel"
-
-  echo "$gpus" | xargs # remove espacos extras
+# 0 se ha uma NVIDIA anterior a Turing (Maxwell/Pascal/Volta). O driver 590+
+# do Arch (nvidia-open) so suporta Turing (GTX 16xx / RTX 20xx) em diante; os
+# IDs de Turing comecam em 0x1e00. As antigas ficam no ramo 580xx do AUR.
+nvidia_is_legacy() {
+  local id
+  while read -r id; do
+    [ "${id%%:*}" = 0x10de ] || continue
+    [ $((${id#*:})) -lt $((0x1e00)) ] && return 0
+  done < <(gpu_pci_ids)
+  return 1
 }
 
 # Pacotes de microcode por fabricante de CPU.
@@ -66,8 +87,15 @@ get_gpu_packages() {
       "vulkan-icd-loader lib32-vulkan-icd-loader intel-media-driver"
     ;;
   nvidia)
-    echo "nvidia-dkms nvidia-utils lib32-nvidia-utils nvidia-settings" \
-      "egl-wayland vulkan-icd-loader lib32-vulkan-icd-loader"
+    # O pacote nvidia-dkms deixou de existir (driver 590): Turing+ usa o modulo
+    # aberto; Maxwell/Pascal/Volta usam o ramo legado 580xx (AUR).
+    if nvidia_is_legacy; then
+      echo "nvidia-580xx-dkms nvidia-580xx-utils lib32-nvidia-580xx-utils" \
+        "nvidia-580xx-settings egl-wayland vulkan-icd-loader lib32-vulkan-icd-loader"
+    else
+      echo "nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings" \
+        "egl-wayland vulkan-icd-loader lib32-vulkan-icd-loader libva-nvidia-driver"
+    fi
     ;;
   esac
 }
@@ -92,6 +120,14 @@ collect_hardware_packages() {
     gpu_pkgs=$(get_gpu_packages "$g")
     [ -n "$gpu_pkgs" ] && HARDWARE_PACKAGES+=($gpu_pkgs)
   done
+
+  export HAS_NVIDIA=false
+  if echo "$gpu_vendors" | grep -qw nvidia; then
+    export HAS_NVIDIA=true
+    # GPU hibrida com NVIDIA: prime-run abre um app na dGPU (o resto da sessao
+    # fica na iGPU, ver hypr/environment.lua).
+    detect_hybrid_gpu && HARDWARE_PACKAGES+=(nvidia-prime)
+  fi
 
   if [ ${#HARDWARE_PACKAGES[@]} -eq 0 ]; then
     echo "Aviso: nenhum pacote de hardware detectado. Use --cpu/--gpu para forcar." >&2
@@ -127,10 +163,9 @@ detect_is_laptop() {
 }
 
 # Detecta GPU hibrida (iGPU + dGPU, tipico de notebook gamer/workstation).
+# Conta placas, nao fabricantes: AMD + AMD (APU + Radeon) tambem e hibrida.
 detect_hybrid_gpu() {
-  local count
-  count=$(detect_gpu_vendors | wc -w)
-  [ "$count" -ge 2 ]
+  [ "$(gpu_pci_ids | wc -l)" -ge 2 ]
 }
 
 # Popula LAPTOP_PACKAGES com os extras condicionais de notebook e exporta

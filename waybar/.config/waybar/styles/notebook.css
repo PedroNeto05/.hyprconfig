@@ -30,15 +30,19 @@
   }
 }
 
-/* Perfil de energia (power-profiles-daemon). */
+/* Modo de energia (power-mode): eco / balanced / performance / turbo. */
 #custom-power-profile {
   color: #c6d0f5;
 }
 
-#custom-power-profile.power-saver {
+#custom-power-profile.eco {
   color: #a6d189;
 }
 
 #custom-power-profile.performance {
   color: #ef9f76;
+}
+
+#custom-power-profile.turbo {
+  color: #e78284;
 }

@@ -34,13 +34,26 @@
       "deactivated": "󰈉",
     },
   },
-  // Em desktop o script imprime texto vazio e o modulo some da barra.
+  // Modo de energia (Economico/Equilibrado/Desempenho/Turbo, via
+  // /usr/local/bin/power-mode). So aparece em notebook: em desktop o script
+  // imprime texto vazio e o modulo some. O intervalo curto pega a troca feita
+  // pela tecla de modo do proprio notebook (ex.: tecla NitroSense da Acer).
   "custom/power-profile": {
     "exec": "~/.config/waybar/scripts/power-profile.sh status",
     "return-type": "json",
-    "interval": 30,
-    "exec-on-event": true,
-    "on-click": "~/.config/waybar/scripts/power-profile.sh next",
+    "interval": 5,
+    "signal": 8,
+    // Clique abre um menu GTK (mesmo visual dos menus da bandeja).
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/power-mode.xml",
+    "menu-actions": {
+      "turbo": "~/.config/waybar/scripts/power-profile.sh set turbo",
+      "performance": "~/.config/waybar/scripts/power-profile.sh set performance",
+      "balanced": "~/.config/waybar/scripts/power-profile.sh set balanced",
+      "eco": "~/.config/waybar/scripts/power-profile.sh set eco",
+    },
+    "on-scroll-up": "~/.config/waybar/scripts/power-profile.sh next",
+    "on-scroll-down": "~/.config/waybar/scripts/power-profile.sh prev",
   },
   "battery": {
     "states": {
@@ -53,7 +66,6 @@
     "format-plugged": "󰚥 <span font_size='10pt'>{capacity}%</span>",
     "format-alt": "{icon} <span font_size='10pt'>{time}</span>",
     "tooltip-format": "{capacity}% - {time}\n{power} W",
-    "on-click-right": "~/.config/waybar/scripts/power-profile.sh next",
     "format-icons": ["󰂎", "󰁻", "󰁾", "󰂁", "󰁹"],
   },
   "hyprland/workspaces": {

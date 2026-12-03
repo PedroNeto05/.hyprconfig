@@ -37,5 +37,6 @@ hl.bind("XF86KbdBrightnessDown", exec([[brightnessctl -d "*::kbd_backlight" set 
 hl.bind("XF86RFKill", exec("rfkill toggle all"),     { locked = true })
 hl.bind("XF86Sleep",  exec("systemctl suspend"),     { locked = true })
 
--- Alterna o perfil de energia (mesma acao do clique no widget da waybar).
+-- Alterna o modo de energia (Economico/Equilibrado/Desempenho/Turbo), igual a
+-- rolar o mouse sobre o widget da waybar. Sem power-mode (desktop) nao faz nada.
 hl.bind("SUPER + SHIFT + P", exec("~/.config/waybar/scripts/power-profile.sh next"))

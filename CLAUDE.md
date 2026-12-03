@@ -44,6 +44,27 @@ Notes:
   gates both directions: `PKG_LAPTOP` + `LAPTOP_PACKAGES` are added on laptops, while
   `PKG_GPU_TUNING_AMD` (corectrl, radeontop) and `gamescope-session-cachyos` are desktop-only.
   There is deliberately **no `--notebook` flag** — detection is automatic.
+- Everything machine-dependent is gated on **detected capability, never on a model name**
+  (the user asked for this: support a given laptop without special-casing it). GPU detection
+  reads PCI class/vendor/device from `/sys/bus/pci/devices` (`gpu_pci_ids`); never grep `lspci`
+  text (`ati` matched "Corpor**ati**on"). NVIDIA: device id >= 0x1e00 (Turing+) →
+  `nvidia-open-dkms`, older → `nvidia-580xx-*` (AUR); plain `nvidia-dkms` no longer exists and
+  a missing package aborts the whole `yay` run. Exports `HAS_NVIDIA`.
+- Power modes: `modules/post/laptop/power-mode` → `/usr/local/bin/power-mode` (root helper,
+  sudoers rule for the user, `power-mode-restore.service`, udev rule on `Mains` change). Maps
+  eco/balanced/performance/turbo onto `/sys/firmware/acpi/platform_profile` choices + CPU EPP and
+  lists only what the firmware offers. It **replaces power-profiles-daemon** (masked): PPD has 3
+  profiles and rewrites platform_profile, fighting `balanced-performance`. Waybar
+  `custom/power-profile` (`scripts/power-profile.sh`) opens a GtkBuilder menu
+  (`menus/power-mode.xml`, `menu-actions`) and hides itself without a battery. Acer
+  Nitro/Predator only: `enable_acer_gaming_profiles` writes `acer_wmi predator_v4=1` if (and only
+  if) platform_profile is missing and the option makes it appear (it would override a model's own
+  quirk otherwise). Test the helper against a fake sysfs by `sed`-replacing its paths.
+- Hybrid GPU is handled at runtime in `hypr/environment.lua`: primary = `boot_vga` card; if it is
+  not NVIDIA, `AQ_DRM_DEVICES` = primary plus any secondary card with a connected output at login
+  (so the dGPU can runtime-suspend), and `VOXTYPE_GPU_ISOLATION=true`. NVIDIA env vars are set only
+  when NVIDIA is primary. Skipped when `AQ_DRM_DEVICES` is already set (reloads). Hyprland parses
+  the config before creating the Aquamarine backend, so env set there applies.
 - `02_daemons.sh` enables every `*.service`/`*.timer` in `~/.config/systemd/user` (so the daemon
   must be stowed there first — see `systemd-daemons/`).
 - Voice dictation (`voxtype-bin`, `PKG_DICTATION`): config in the `voxtype` stow package
