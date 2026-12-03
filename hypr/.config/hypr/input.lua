@@ -14,7 +14,7 @@ hl.config({
         accel_profile = "flat",
 
         touchpad = {
-            natural_scroll = false,
+            natural_scroll = true,
             -- Evita o cursor pular por rocar o touchpad enquanto digita.
             disable_while_typing = true,
             -- 1 dedo = esquerdo, 2 = direito, 3 = meio (em vez de dividir a barra
