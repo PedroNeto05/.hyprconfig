@@ -33,6 +33,12 @@ hl.bind(key(mainMod, "right"), hl.dsp.focus({ direction = "right" }))
 hl.bind(key(mainMod, "up"),    hl.dsp.focus({ direction = "up" }))
 hl.bind(key(mainMod, "down"),  hl.dsp.focus({ direction = "down" }))
 
+-- Troca a janela ativa de lugar com a vizinha com mainMod + SHIFT + setas
+hl.bind(key(mainMod, "SHIFT", "left"),  hl.dsp.window.swap({ direction = "left" }))
+hl.bind(key(mainMod, "SHIFT", "right"), hl.dsp.window.swap({ direction = "right" }))
+hl.bind(key(mainMod, "SHIFT", "up"),    hl.dsp.window.swap({ direction = "up" }))
+hl.bind(key(mainMod, "SHIFT", "down"),  hl.dsp.window.swap({ direction = "down" }))
+
 -- mainMod + [0-9] troca de workspace; mainMod + SHIFT + [0-9] move a janela ativa
 for i = 1, 10 do
     local k = tostring(i % 10) -- 10 vai na tecla 0
