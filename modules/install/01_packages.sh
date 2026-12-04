@@ -53,6 +53,7 @@ PKG_DESKTOP=(
   obsidian xournalpp nautilus-image-converter
   zathura zathura-pdf-mupdf
   tesseract-data-eng tesseract-data-por
+  docker docker-compose docker-buildx
 )
 
 # Pacotes de jogos - instalados apenas com a flag --gaming

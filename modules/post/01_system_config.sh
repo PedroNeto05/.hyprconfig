@@ -132,6 +132,15 @@ EOF
       echo "Adicionando $USER ao grupo gamemode..."
       sudo usermod -aG gamemode "$USER" || true
     fi
+  elif pacman -Qq docker &>/dev/null; then
+    # Docker so vem no modo padrao (PKG_DESKTOP). O socket sobe o daemon sob
+    # demanda, entao nao pesa no boot.
+    echo "Habilitando o Docker (docker.socket)..."
+    sudo systemctl enable docker.socket || true
+    if getent group docker &>/dev/null; then
+      echo "Adicionando $USER ao grupo docker (vale no proximo login)..."
+      sudo usermod -aG docker "$USER" || true
+    fi
   fi
 
   if [ "$INSTALL_GRUB_BTRFS" = true ]; then
