@@ -22,6 +22,10 @@ local startup = {
     -- teste evita um erro de startup em notebook ou em maquina Intel/NVIDIA.
     "sh -c 'command -v corectrl >/dev/null && exec systemd-run --user --scope --quiet --unit=corectrl corectrl --minimize-systray'",
 
+    -- Pendrive / HD externo na bandeja da waybar, com menu para abrir e ejetar.
+    -- O icone so existe enquanto houver dispositivo conectado.
+    "~/.config/waybar/scripts/removable-media.py",
+
     -- Vigia a remocao de monitor com a tampa fechada (ver monitor-guard.sh).
     -- Em desktop o script sai imediatamente, por nao haver painel interno.
     "~/.myscripts/hypr/monitor-guard.sh",

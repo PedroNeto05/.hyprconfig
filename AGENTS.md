@@ -99,6 +99,17 @@ Notes:
   the Acer battery WMI GUID `79772EC5-04B1-4BFD-843C-61E7F77B6CC9` exists — Acer firmware only offers
   a fixed 80%). Choice persists in `/var/lib/battery-limit/enabled`; `battery-limit-restore.service`
   reapplies it at boot and after suspend/hibernate.
+- Removable media (pendrive / external HD): `waybar/.config/waybar/scripts/removable-media.py`,
+  started from `autostart.lua`. A Waybar `custom/*` menu can't do this: its GtkBuilder `menu-file`
+  is read once when the module is built, so the items are fixed. The script is a
+  tray item (libappindicator → SNI + dbusmenu, so Waybar draws the menu with `styles/menu.css`)
+  listing each removable drive with "Abrir" per filesystem and "Ejetar" (unmount all, lock LUKS,
+  `udisksctl power-off`). Removable = drive `ConnectionBus == usb` or `Removable`/`MediaRemovable`;
+  internal SATA/NVMe never shows. Hiding: Waybar has `show-passive-items: true`, so a PASSIVE
+  status would still show — instead the watcher (default mode) spawns `--tray` only while a device
+  exists and the tray process exits when the last one goes, which drops the item. The icon is the
+  Nerd Font glyph rendered to a PNG in `$XDG_RUNTIME_DIR/removable-media/`. Use `/usr/bin/python3`
+  (asdf shadows `python` without `gi`).
 - `02_daemons.sh` enables every `*.service`/`*.timer` in `~/.config/systemd/user` (so the daemon
   must be stowed there first — see `systemd-daemons/`).
 - Voice dictation (`voxtype-bin`, `PKG_DICTATION`): config in the `voxtype` stow package

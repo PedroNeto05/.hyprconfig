@@ -22,6 +22,8 @@ PKG_NETWORK_BLUETOOTH=(
 PKG_HYPRLAND_TOOLS=(
   hyprpicker waybar hyprpaper hyprlock hypridle rofi wl-clipboard
   cliphist grim slurp dunst hyprsunset swappy wf-recorder brightnessctl
+  # Icone de pendrive/HD externo na bandeja (waybar/scripts/removable-media.py).
+  python-gobject python-cairo libappindicator
 )
 
 PKG_TERMINAL_DEV=(
