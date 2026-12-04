@@ -41,7 +41,9 @@ local startup = {
     -- GGML_VK_VISIBLE_DEVICES=1: o whisper usa o device Vulkan 0 por padrao, que
     -- aqui e a Intel UHD (integrada); o 1 e a RTX 3050. Na Intel a transcricao
     -- ficava ~10x mais lenta. Conferir a ordem com `vulkaninfo --summary`.
-    "sh -c 'command -v voxtype >/dev/null && sleep 45 && exec env GGML_VK_VISIBLE_DEVICES=1 voxtype -q daemon'",
+    -- So vale com NVIDIA (vendor 0x10de) presente: no desktop com uma unica placa
+    -- (RX 580) o device 1 nao existe e o padrao ja e a placa certa.
+    "sh -c 'command -v voxtype >/dev/null || exit 0; sleep 45; grep -qs 0x10de /sys/bus/pci/devices/*/vendor && export GGML_VK_VISIBLE_DEVICES=1; exec voxtype -q daemon'",
 }
 
 hl.on("hyprland.start", function()
