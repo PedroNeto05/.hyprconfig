@@ -184,6 +184,15 @@ EOF
     echo "Diretorio $NAUTILUS_DIR nao encontrado."
   fi
 
+  # O pre.sh so clona o TPM (o tmux ainda nao esta instalado la). Aqui baixa os
+  # plugins do ~/.tmux.conf (tema, resurrect, continuum) sem precisar do prefix + I;
+  # o script do TPM nao exige um servidor tmux rodando e pula os ja instalados.
+  local TPM_INSTALL="$HOME/.tmux/plugins/tpm/bin/install_plugins"
+  if command -v tmux &>/dev/null && [ -x "$TPM_INSTALL" ] && [ -f "$HOME/.tmux.conf" ]; then
+    echo "Instalando plugins do tmux via TPM..."
+    "$TPM_INSTALL" || echo "Aviso: falha ao instalar plugins do tmux (use prefix + I no tmux)."
+  fi
+
   configure_voxtype
 
   configure_privacy

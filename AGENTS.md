@@ -30,7 +30,10 @@ Two entrypoints, run in order; both resolve their own dir into `$DOTFILES_DIR`/`
   `modules/pre/02_environment.sh` (stows packages, installs rofi fonts, clones `~/.dotfiles` and
   runs its `stow.sh`, conditionally runs `03_btrfs.sh` if `snapper` is present, runs
   `04_workspace_ssd.sh` (optional second-SSD "Workspace") and, with snapper, `05_snapshots.sh`
-  (retention policy), then installs tmux TPM).
+  (retention policy), then clones tmux TPM — only TPM: tmux itself arrives with `install.sh`, so
+  `configure_post_installation` runs `~/.tmux/plugins/tpm/bin/install_plugins` to fetch the plugins
+  listed in `~/.dotfiles/tmux/.tmux.conf` (tmux-resurrect + tmux-continuum keep sessions across
+  reboots; continuum must stay listed after the theme, which rewrites `status-right`).
 - `./install.sh [--gaming] [--plymouth] [--cpu V] [--gpu V]` → `modules/install/00_hardware.sh`
   (CPU/GPU/chassis detection) → `modules/install/01_packages.sh` (`install_main_packages`)
   then `modules/post/01_system_config.sh` (`configure_post_installation`), which invokes
