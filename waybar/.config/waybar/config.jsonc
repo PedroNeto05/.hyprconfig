@@ -15,10 +15,31 @@
     "exec-on-event": true,
     "on-click": "~/.config/waybar/scripts/hyprsunset.sh toggle",
   },
+  // Privacidade: corta camera e/ou microfone de todos os programas. O clique
+  // abre um menu GTK (mesmo visual do modo de energia) para bloquear/liberar
+  // cada um separado ou os dois. O icone bloqueado fica vermelho. O intervalo
+  // reaplica o mute em microfones conectados depois.
+  "custom/privacy": {
+    "exec": "~/.config/waybar/scripts/privacy.sh status",
+    "return-type": "json",
+    "interval": 3,
+    "signal": 9,
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/privacy.xml",
+    "menu-actions": {
+      "camera-block": "~/.config/waybar/scripts/privacy.sh camera block",
+      "camera-unblock": "~/.config/waybar/scripts/privacy.sh camera unblock",
+      "mic-block": "~/.config/waybar/scripts/privacy.sh mic block",
+      "mic-unblock": "~/.config/waybar/scripts/privacy.sh mic unblock",
+      "all-block": "~/.config/waybar/scripts/privacy.sh all block",
+      "all-unblock": "~/.config/waybar/scripts/privacy.sh all unblock",
+    },
+  },
   "modules-right": [
     "tray",
     "bluetooth",
     "custom/voxtype",
+    "custom/privacy",
     "custom/hyprsunset",
     "idle_inhibitor",
     "network",
@@ -60,7 +81,17 @@
     "on-scroll-up": "~/.config/waybar/scripts/power-profile.sh next",
     "on-scroll-down": "~/.config/waybar/scripts/power-profile.sh prev",
   },
+  // Clique esquerdo abre o menu do limite de carga (80% / 100%, via
+  // /usr/local/bin/battery-limit); o clique direito alterna o tempo restante.
   "battery": {
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/menus/battery-limit.xml",
+    "menu-actions": {
+      "limit-on": "~/.config/waybar/scripts/battery-limit.sh on",
+      "limit-off": "~/.config/waybar/scripts/battery-limit.sh off",
+      "limit-status": "~/.config/waybar/scripts/battery-limit.sh status",
+    },
+    "format-alt-click": "click-right",
     "states": {
       "warning": 30,
       "critical": 15,

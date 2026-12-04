@@ -3,6 +3,7 @@
    gap; os arquivos de cada modulo so definem cores e estados. */
 #bluetooth,
 #custom-voxtype,
+#custom-privacy,
 #custom-hyprsunset,
 #idle_inhibitor,
 #network,
@@ -30,6 +31,7 @@
    diferentes na Nerd Font) ficarem igualmente espacados. */
 #bluetooth,
 #custom-voxtype,
+#custom-privacy,
 #custom-hyprsunset,
 #idle_inhibitor,
 #network,
@@ -45,6 +47,7 @@
    de cada um foi calibrado medindo a tela para o maior lado dar ~16px (mesmo tamanho dos icones do tray). */
 #bluetooth { font-size: 19px; }
 #custom-voxtype { font-size: 18.5px; }
+#custom-privacy { font-size: 17px; }
 #custom-hyprsunset { font-size: 16px; }
 #idle_inhibitor { font-size: 17px; }
 #network { font-size: 18px; }
@@ -55,6 +58,7 @@
 
 #bluetooth:hover,
 #custom-voxtype:hover,
+#custom-privacy:hover,
 #custom-hyprsunset:hover,
 #idle_inhibitor:hover,
 #network:hover,

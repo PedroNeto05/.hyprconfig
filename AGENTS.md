@@ -35,8 +35,9 @@ Two entrypoints, run in order; both resolve their own dir into `$DOTFILES_DIR`/`
   (CPU/GPU/chassis detection) → `modules/install/01_packages.sh` (`install_main_packages`)
   then `modules/post/01_system_config.sh` (`configure_post_installation`), which invokes
   `modules/post/05_bluetooth.sh` (`configure_bluetooth`), `modules/post/04_voxtype.sh`
-  (`configure_voxtype`), `modules/post/03_laptop.sh` (`configure_laptop`) and finally
-  `modules/post/02_daemons.sh`.
+  (`configure_voxtype`), `modules/post/06_privacy.sh` (`configure_privacy`),
+  `modules/post/07_battery.sh` (`configure_battery_limit`),
+  `modules/post/03_laptop.sh` (`configure_laptop`) and finally `modules/post/02_daemons.sh`.
 
 Notes:
 - Package lists in `01_packages.sh` are grouped bash arrays (`PKG_*`); flags and detected tooling
@@ -77,6 +78,27 @@ Notes:
   `~/.config/hypr/igpu-only` → dGPU only if a monitor is already connected on it at login. NVIDIA env vars are set only
   when NVIDIA is primary. Skipped when `AQ_DRM_DEVICES` is already set (reloads). Hyprland parses
   the config before creating the Aquamarine backend, so env set there applies.
+- Privacy module (Waybar `custom/privacy`, `scripts/privacy.sh`, signal 9): click opens a static GTK
+  menu (`waybar/.config/waybar/menus/privacy.xml`, ids = `menu-actions`) to block/unblock camera,
+  mic or both separately; state is shown by the icons (each turns red via a pango span when blocked)
+  and the tooltip, since the menu file is read once. Camera: `modules/post/privacy/camera-privacy` →
+  `/usr/local/bin/camera-privacy` (root, sudoers rule from `06_privacy.sh`) unbinds the USB
+  interfaces from `uvcvideo` (works while the camera is open), `rmmod`s it and writes
+  `/etc/modprobe.d/camera-privacy.conf` (`install uvcvideo /bin/false`) so hotplug/boot can't reload
+  it — persists across reboots. Only UVC webcams; v4l2loopback/capture cards are left alone on
+  purpose. Mic: mutes every non-`.monitor` PipeWire source; the state file
+  `~/.local/state/waybar/privacy-mic` (exists = blocked) lists sources that were already muted, so
+  unblocking restores them; each `status` re-mutes new/unmuted sources while blocked.
+- Battery charge limit: left click on the native Waybar `battery` module opens the static menu
+  `menus/battery-limit.xml` (generic `menu`/`menu-actions`, Waybar >= 0.11; `format-alt` moved to
+  right click via `format-alt-click`), whose actions run `scripts/battery-limit.sh on|off|status`
+  (state shown by notification — no extra bar icon, user's choice). on = stop at 80%, off = 100%. Root helper
+  `modules/post/battery/battery-limit` → `/usr/local/bin/battery-limit` (sudoers rule from
+  `07_battery.sh`). Backends by capability: standard `BAT*/charge_control_end_threshold`, else
+  `/sys/bus/wmi/drivers/acer-wmi-battery/health_mode` (AUR `acer-wmi-battery-dkms`, installed only when
+  the Acer battery WMI GUID `79772EC5-04B1-4BFD-843C-61E7F77B6CC9` exists — Acer firmware only offers
+  a fixed 80%). Choice persists in `/var/lib/battery-limit/enabled`; `battery-limit-restore.service`
+  reapplies it at boot and after suspend/hibernate.
 - `02_daemons.sh` enables every `*.service`/`*.timer` in `~/.config/systemd/user` (so the daemon
   must be stowed there first — see `systemd-daemons/`).
 - Voice dictation (`voxtype-bin`, `PKG_DICTATION`): config in the `voxtype` stow package

@@ -1,0 +1,116 @@
+#!/bin/bash
+#
+# battery-limit: limita a carga da bateria a 80% (helper root).
+#
+# Instalado em /usr/local/bin/battery-limit por modules/post/07_battery.sh.
+# A waybar (custom/battery-limit) chama "sudo -n battery-limit on|off".
+#
+#   on      -> para de carregar em 80% (prolonga a vida util da bateria)
+#   off     -> volta a carregar ate 100%
+#   status  -> "on", "off" ou "unsupported"
+#   restore -> reaplica a escolha salva (boot e volta da suspensao)
+#
+# Usa o que o hardware expoe, nessa ordem:
+#   1. charge_control_end_threshold em /sys/class/power_supply/BAT* (interface
+#      padrao do kernel: ThinkPad, ASUS, Dell, Framework, Huawei, Samsung...).
+#   2. health_mode do modulo acer-wmi-battery (AUR acer-wmi-battery-dkms):
+#      notebooks Acer, cujo firmware so oferece o limite fixo de 80%.
+#
+# A escolha fica em /var/lib/battery-limit/enabled (existe = limitado), porque
+# varios firmwares esquecem o limite no boot; battery-limit-restore.service a
+# reaplica.
+
+set -u
+
+LIMIT=80
+STATE_DIR=/var/lib/battery-limit
+STATE=$STATE_DIR/enabled
+ACER=/sys/bus/wmi/drivers/acer-wmi-battery/health_mode
+
+thresholds() {
+  local f
+  for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do
+    [ -e "$f" ] && echo "$f"
+  done
+}
+
+backend() {
+  if [ -n "$(thresholds)" ]; then
+    echo threshold
+  elif [ -e "$ACER" ]; then
+    echo acer
+  else
+    # O modulo da Acer pode ainda nao ter carregado (boot): tenta uma vez.
+    [ "$(id -u)" -eq 0 ] && modprobe acer_wmi_battery 2>/dev/null
+    if [ -e "$ACER" ]; then echo acer; else echo none; fi
+  fi
+}
+
+apply() { # $1 = on|off
+  local f start
+  case "$(backend)" in
+  threshold)
+    for f in $(thresholds); do
+      if [ "$1" = on ]; then
+        # Alguns firmwares exigem start < end: comeca a recarregar em 75%.
+        start="${f%end_threshold}start_threshold"
+        [ -e "$start" ] && echo $((LIMIT - 5)) >"$start" 2>/dev/null
+        echo "$LIMIT" >"$f"
+      else
+        echo 100 >"$f"
+        start="${f%end_threshold}start_threshold"
+        [ -e "$start" ] && echo 0 >"$start" 2>/dev/null
+      fi
+    done
+    ;;
+  acer)
+    if [ "$1" = on ]; then echo 1 >"$ACER"; else echo 0 >"$ACER"; fi
+    ;;
+  *)
+    echo "battery-limit: este notebook nao expoe limite de carga." >&2
+    return 1
+    ;;
+  esac
+}
+
+status() {
+  local f
+  case "$(backend)" in
+  threshold)
+    f=$(thresholds | head -1)
+    if [ "$(cat "$f")" -lt 100 ]; then echo on; else echo off; fi
+    ;;
+  acer)
+    if [ "$(cat "$ACER")" = 1 ]; then echo on; else echo off; fi
+    ;;
+  *) echo unsupported ;;
+  esac
+}
+
+need_root() {
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "battery-limit: precisa de root (use sudo)." >&2
+    exit 1
+  fi
+}
+
+case "${1:-}" in
+on)
+  need_root
+  apply on && mkdir -p "$STATE_DIR" && touch "$STATE"
+  ;;
+off)
+  need_root
+  apply off && rm -f "$STATE"
+  ;;
+restore)
+  need_root
+  [ "$(backend)" = none ] && exit 0
+  if [ -e "$STATE" ]; then apply on; else apply off; fi
+  ;;
+status) status ;;
+*)
+  echo "Uso: battery-limit {on|off|status|restore}" >&2
+  exit 1
+  ;;
+esac

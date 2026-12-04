@@ -1,0 +1,6 @@
+/* Privacidade (camera + microfone) — Tokyo Night. Layout em modules-right.css.
+   Cada icone bloqueado ja vem vermelho do script (<span color>), entao aqui so
+   fica a cor base dos icones liberados. */
+#custom-privacy {
+  color: #c6d0f5;
+}

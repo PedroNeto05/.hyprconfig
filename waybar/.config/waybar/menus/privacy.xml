@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Menu do modulo custom/privacy (menu-file). A waybar le este arquivo uma
+     vez, ao subir; por isso os itens sao fixos e o estado aparece no icone e no
+     tooltip. Os ids batem com "menu-actions" em config.jsonc. -->
+<interface>
+  <object class="GtkMenu" id="menu">
+    <child><object class="GtkMenuItem" id="title"><property name="label">Privacidade</property><property name="sensitive">false</property></object></child>
+    <child><object class="GtkSeparatorMenuItem" id="sep1"/></child>
+    <child><object class="GtkMenuItem" id="camera-block"><property name="label">󰗟   Bloquear câmera</property></object></child>
+    <child><object class="GtkMenuItem" id="camera-unblock"><property name="label">󰄀   Liberar câmera</property></object></child>
+    <child><object class="GtkSeparatorMenuItem" id="sep2"/></child>
+    <child><object class="GtkMenuItem" id="mic-block"><property name="label">󰍭   Bloquear microfone</property></object></child>
+    <child><object class="GtkMenuItem" id="mic-unblock"><property name="label">󰍬   Liberar microfone</property></object></child>
+    <child><object class="GtkSeparatorMenuItem" id="sep3"/></child>
+    <child><object class="GtkMenuItem" id="all-block"><property name="label">󰒃   Bloquear tudo</property></object></child>
+    <child><object class="GtkMenuItem" id="all-unblock"><property name="label">󰦞   Liberar tudo</property></object></child>
+  </object>
+</interface>

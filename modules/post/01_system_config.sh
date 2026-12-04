@@ -177,6 +177,10 @@ EOF
 
   configure_voxtype
 
+  configure_privacy
+
+  configure_battery_limit
+
   configure_laptop
 
   local INSTALLER="$SCRIPT_DIR/modules/post/02_daemons.sh"

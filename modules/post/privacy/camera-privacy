@@ -1,0 +1,85 @@
+#!/bin/bash
+#
+# camera-privacy: corta o acesso de TODOS os programas a webcam (helper root).
+#
+# Instalado em /usr/local/bin/camera-privacy por modules/post/06_privacy.sh.
+# A waybar (custom/privacy) chama "sudo -n camera-privacy block|unblock".
+#
+#   block   -> desliga a webcam do driver uvcvideo (mesmo com ela em uso: o
+#              programa que estava gravando perde o dispositivo), descarrega o
+#              modulo e impede que ele volte (nem no hotplug, nem no boot).
+#   unblock -> remove o bloqueio e carrega o uvcvideo de novo.
+#   status  -> "blocked" ou "free".
+#
+# Por que no kernel e nao so em permissao de /dev/video*: com o modulo fora
+# nao existe /dev/video*, entao nada (flatpak, navegador, PipeWire, root) abre
+# a camera. O bloqueio e o arquivo em /etc/modprobe.d, entao sobrevive ao boot.
+#
+# Cobre webcams UVC (USB), que e o caso de quase todo notebook e webcam
+# externa. Placas de captura e cameras virtuais (v4l2loopback do OBS) usam
+# outros drivers e ficam de fora de proposito.
+
+set -u
+
+MODULE=uvcvideo
+CONF=/etc/modprobe.d/camera-privacy.conf
+DRIVER=/sys/bus/usb/drivers/$MODULE
+
+block() {
+  # "install ... /bin/false": qualquer modprobe do uvcvideo (udev no hotplug,
+  # boot, um programa pedindo) falha. Um blacklist so barraria o alias.
+  printf '%s\n' \
+    "# Gerado por camera-privacy (dotfiles): webcam bloqueada pela waybar." \
+    "# Para liberar: sudo camera-privacy unblock" \
+    "install $MODULE /bin/false" >"$CONF"
+
+  # Solta as interfaces da webcam do driver antes do rmmod: funciona mesmo com
+  # a camera aberta (o rmmod sozinho falharia com "module in use").
+  if [ -d "$DRIVER" ]; then
+    for intf in "$DRIVER"/*:*; do
+      [ -e "$intf" ] || continue
+      basename "$intf" >"$DRIVER/unbind" 2>/dev/null || true
+    done
+  fi
+
+  if [ -d "/sys/module/$MODULE" ] && ! modprobe -r "$MODULE" 2>/dev/null; then
+    # Sem interfaces ligadas a camera ja esta inacessivel; o modulo sai no
+    # proximo boot. So avisa.
+    echo "Aviso: nao foi possivel descarregar o $MODULE (webcam ja desligada)." >&2
+  fi
+}
+
+unblock() {
+  rm -f "$CONF"
+  # Ao carregar, o driver procura sozinho as webcams sem driver e as liga.
+  if [ -d "/sys/module/$MODULE" ]; then
+    # Modulo ficou carregado (rmmod falhou): religa as interfaces na mao.
+    for dev in /sys/bus/usb/devices/*:*; do
+      [ -e "$dev/driver" ] && continue
+      # Classe 0x0e = video.
+      [ "$(cat "$dev/bInterfaceClass" 2>/dev/null)" = "0e" ] || continue
+      basename "$dev" >"$DRIVER/bind" 2>/dev/null || true
+    done
+  else
+    modprobe "$MODULE"
+  fi
+}
+
+status() {
+  if [ -e "$CONF" ]; then echo blocked; else echo free; fi
+}
+
+case "${1:-}" in
+block | unblock)
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "camera-privacy: precisa de root (use sudo)." >&2
+    exit 1
+  fi
+  "$1"
+  ;;
+status) status ;;
+*)
+  echo "Uso: camera-privacy {block|unblock|status}" >&2
+  exit 1
+  ;;
+esac
